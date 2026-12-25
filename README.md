@@ -23,9 +23,8 @@ sculpt, unwrap, paint PBR textures on the model, rig it, animate it and render i
 all in one window. It can also build geometry from code: snap together visual blocks if you don't
 program, or write Lua if you do.
 
-I'm building it because I wanted to understand every layer of a tool like this, from the Vulkan
-swapchain to the BVH to how a quad survives a round trip through glTF. The design decisions are
-written up in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Every layer is its own code, from the Vulkan swapchain to the BVH to the glTF reader. The design
+decisions are written up in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 <p align="center">
   <img src="docs/images/overview.png" alt="Leorix: the 2D and UV canvas, the 3D viewport in rendered shading, and the material and render panels" width="900">
@@ -50,7 +49,7 @@ touched, compressed, so long sessions keep a lot of history.
 **Rendering.** A multithreaded CPU path tracer with a BVH, glass, emission, parallax occlusion,
 multiple importance sampling for area lights, tangent-space normal maps, an edge-aware denoiser and
 eight procedural HDRI environments. It also runs with no window and no GPU
-(`--headless-render`), which is how the docs images are made.
+(`--headless-render`).
 
 **Rigging and animation.** Armatures with automatic weights and a full Weight Paint mode: eight
 brushes, gradient and sample tools, bone locks, mirror and transfer, a heatmap with contour lines.
