@@ -1,6 +1,7 @@
 // Visual Scripting panel: a beginner block editor drawn with ImDrawList (no node-editor library).
 // The graph itself lives in tools/VisualScript.* and is evaluated without any UI.
 #include "app/App.h"
+#include "app/Theme.h"
 #include "imgui.h"
 #include <SDL3/SDL_dialog.h>
 #include <cmath>
@@ -9,7 +10,6 @@
 #include <sstream>
 
 namespace {
-const ImVec4 kBrassV(0.82f, 0.63f, 0.31f, 1.0f);
 const ImU32 kShapeWire  = IM_COL32(242, 156, 64, 255);   // orange: shapes
 const ImU32 kNumberWire = IM_COL32(90, 190, 220, 255);   // blue: numbers
 const float kBlockW = 240.0f, kPad = 8.0f, kPortR = 6.0f;
@@ -79,7 +79,7 @@ void App::VisualScriptingPanel() {
     }
 
     // ---- top bar
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1)); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kBrassV);
+    ImGui::PushStyleColor(ImGuiCol_Button, kAccentDim); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kAccentMid);
     bool build = ImGui::Button("Build it!", ImVec2(140, 34));
     ImGui::PopStyleColor(2);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Turns your blocks into a 3D model and adds it to the scene.");
@@ -106,7 +106,7 @@ void App::VisualScriptingPanel() {
     for (const std::string& n : visualNotes) ImGui::TextColored(ImVec4(0.95f, 0.8f, 0.4f, 1), "Note: %s", n.c_str());
     ImGui::EndGroup();
 
-    if (ImGui::CollapsingHeader("How this works")) {
+    if (CollapseHeader("How this works")) {
         ImGui::TextWrapped(
             "Each box is a block that does one small job. Add blocks from the list on the left, then drag a wire "
             "from the dot on the right of one block to a dot on the left of another. Orange wires carry shapes, "
@@ -143,7 +143,7 @@ void App::VisualScriptingPanel() {
 
     // ---- left: Add a block
     ImGui::BeginChild("##blocks", ImVec2(230, 0), ImGuiChildFlags_Borders);
-    ImGui::TextColored(kBrassV, "Add a block");
+    ImGui::TextColored(kAccent, "Add a block");
     ImGui::TextDisabled("Click to add. Hover for help.");
     int catCount = 0; const char* const* cats = BlockCategories(catCount);
     for (int c = 0; c < catCount; ++c) {
@@ -268,7 +268,7 @@ void App::VisualScriptingPanel() {
 
         dl->ChannelsSetCurrent(1);
         const bool bad = !b.error.empty();
-        dl->AddRectFilled(pos, blockMax, IM_COL32(48, 44, 40, 245), 6.0f);
+        dl->AddRectFilled(pos, blockMax, IM_COL32(48, 44, 40, 245), 2.0f);
         dl->AddRectFilled(pos, ImVec2(blockMax.x, pos.y + headerH), CategoryColor(info.category), 6.0f, ImDrawFlags_RoundCornersTop);
         dl->AddRect(pos, blockMax, bad ? IM_COL32(255, 110, 100, 255) : IM_COL32(90, 82, 72, 255), 6.0f, 0, bad ? 2.5f : 1.0f);
         if (info.hasOutput) dl->AddCircleFilled(outputs.back().second, kPortR, WireColor(info.output));

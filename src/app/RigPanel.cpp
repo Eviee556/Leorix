@@ -1,16 +1,16 @@
 #include "app/RigPanel.h"
+#include "app/Theme.h"
 #include "imgui.h"
 #include <algorithm>
 #include <cfloat>
 
-static const ImVec4 kBrass(0.82f, 0.63f, 0.31f, 1.0f);
 static constexpr float kDeg = 57.2957795f;
 
 std::string RigPresetUI(const Armature& arm, const Mesh& mesh,
                         const std::function<void(const char*, const std::function<void(Armature&)>&)>& edit) {
     static int naming = 0;
     std::string status;
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Rig presets"); ImGui::Separator();
+    SectionHeader("Rig presets");
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##naming", RigNamingName((RigNaming)naming))) {
         for (int i = 0; i < (int)RigNaming::Count; ++i)
@@ -79,7 +79,7 @@ int BoneConstraintsUI(const Armature& arm, int self, Bone& b, const std::functio
         return cur != nullptr;
     };
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Constraints"); ImGui::Separator();
+    SectionHeader("Constraints");
     int remove = -1;
     ImGui::PushItemWidth(-90.0f);
     for (int ci = 0; ci < (int)b.constraints.size(); ++ci) {

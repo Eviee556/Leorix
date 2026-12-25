@@ -2,6 +2,7 @@
 // the 3D Tool Settings panel and the custom image sculpt brush import.
 #include "tools/Snap.h"
 #include "app/App.h"
+#include "app/Theme.h"
 #include "app/Icons.h"
 #include "app/RigPanel.h"
 #include "anim/ArmatureLink.h"
@@ -24,18 +25,15 @@
 #include <cstdio>
 #include <cstdlib>
 
-static const ImVec4 kBrass(0.82f, 0.63f, 0.31f, 1.0f);
 
-static void Section(const char* title) { ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "%s", title); ImGui::Separator(); }
+static void Section(const char* title) { SectionHeader(title); }
 static void Hint(const char* text) {
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     ImGui::TextWrapped("%s", text);
     ImGui::PopStyleColor();
 }
-static bool Toggle(const char* label, bool* v, float width = 0) { // small pill toggle like Blender's X/Y/Z buttons
-    if (*v) { ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1)); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kBrass); }
-    bool pressed = ImGui::Button(label, ImVec2(width, 0));
-    if (*v) ImGui::PopStyleColor(2);
+static bool Toggle(const char* label, bool* v, float width = 0) {   // flat X/Y/Z-style switch
+    bool pressed = FlatToggle(label, *v, ImVec2(width, 0));
     if (pressed) *v = !*v;
     return pressed;
 }
@@ -75,7 +73,7 @@ void App::SetMode3D(Mode3D m) {
 // ---------------------------------------------------------------- header row
 void App::ViewportHeader3D() {
     // Mode menu with icons, like Blender's interaction mode dropdown
-    ImGui::SetNextItemWidth(160);
+    ImGui::SetNextItemWidth(132);
     const float iconSz = 16.0f;
     ImVec2 comboPos = ImGui::GetCursorScreenPos();
     char preview[32]; std::snprintf(preview, sizeof(preview), "      %s", Mode3DName(mode3D));
@@ -85,12 +83,12 @@ void App::ViewportHeader3D() {
             ImVec2 p = ImGui::GetCursorScreenPos();
             char label[40]; std::snprintf(label, sizeof(label), "      %s Mode", Mode3DName(m));
             if (ImGui::Selectable(label, mode3D == m)) SetMode3D(m);
-            DrawIcon(ImGui::GetWindowDrawList(), ModeIcon(m), ImVec2(p.x + 10, p.y + ImGui::GetTextLineHeight() * 0.5f), iconSz, ImGui::GetColorU32(kBrass));
+            DrawIcon(ImGui::GetWindowDrawList(), ModeIcon(m), ImVec2(p.x + 10, p.y + ImGui::GetTextLineHeight() * 0.5f), iconSz, ImGui::GetColorU32(kAccent));
             ImGui::PopID();
         }
         ImGui::EndCombo();
     }
-    DrawIcon(ImGui::GetWindowDrawList(), ModeIcon(mode3D), ImVec2(comboPos.x + 14, comboPos.y + ImGui::GetFrameHeight() * 0.5f), iconSz, ImGui::GetColorU32(kBrass));
+    DrawIcon(ImGui::GetWindowDrawList(), ModeIcon(mode3D), ImVec2(comboPos.x + 14, comboPos.y + ImGui::GetFrameHeight() * 0.5f), iconSz, ImGui::GetColorU32(kAccent));
 
     if (mode3D == Mode3D::Edit) {
         ImGui::SameLine();
@@ -138,7 +136,7 @@ void App::MeshStatsOverlay(ImVec2 origin, ImVec2 size) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 ts = ImGui::CalcTextSize(stats);
     ImVec2 p(origin.x + size.x - ts.x - 20, origin.y + 12);
-    dl->AddRectFilled(ImVec2(p.x - 8, p.y - 5), ImVec2(p.x + ts.x + 8, p.y + ts.y + 5), IM_COL32(15, 18, 22, 190), 5.0f);
+    dl->AddRectFilled(ImVec2(p.x - 8, p.y - 5), ImVec2(p.x + ts.x + 8, p.y + ts.y + 5), IM_COL32(8, 9, 11, 200));
     dl->AddText(p, IM_COL32(232, 227, 216, 255), stats);
 }
 
@@ -215,8 +213,8 @@ void App::EditModePick(bool viewportHovered) {
         if (boxSelecting) {
             ImVec2 a(std::min(boxStart.x, cur.x), std::min(boxStart.y, cur.y));
             ImVec2 b(std::max(boxStart.x, cur.x), std::max(boxStart.y, cur.y));
-            ImGui::GetForegroundDrawList()->AddRectFilled(a, b, IM_COL32(230, 180, 90, 28));
-            ImGui::GetForegroundDrawList()->AddRect(a, b, IM_COL32(230, 180, 90, 220), 0, 0, 1.2f);
+            ImGui::GetForegroundDrawList()->AddRectFilled(a, b, AccentU32(28));
+            ImGui::GetForegroundDrawList()->AddRect(a, b, AccentU32(220), 0, 0, 1.2f);
         }
         if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
             if (boxSelecting)
@@ -282,10 +280,10 @@ void App::EditModePick(bool viewportHovered) {
         ImGui::SetMouseCursor(ImGuiMouseCursor_None);
         float r = sculpt.radiusPx;
         bool onSurface = lastPick.hit;
-        ImU32 ring = onSurface ? IM_COL32(230, 180, 90, 230) : IM_COL32(150, 158, 175, 120);
+        ImU32 ring = onSurface ? AccentU32(230) : IM_COL32(150, 158, 175, 120);
         dl->AddCircle(mouse, r, ring, 64, onSurface ? 1.8f : 1.2f);
         if (sculpt.hardness > 0.02f)
-            dl->AddCircle(mouse, r * std::clamp(sculpt.hardness, 0.05f, 1.0f), IM_COL32(230, 180, 90, 90), 64, 1.0f);
+            dl->AddCircle(mouse, r * std::clamp(sculpt.hardness, 0.05f, 1.0f), AccentU32(90), 64, 1.0f);
         dl->AddCircleFilled(mouse, 2.0f, onSurface ? IM_COL32(255, 255, 255, 220) : IM_COL32(200, 200, 200, 120));
     } else if (mode3D == Mode3D::Weight) {
         WeightViewportInput(dl, mouse);
@@ -295,6 +293,11 @@ void App::EditModePick(bool viewportHovered) {
 }
 
 void App::ViewportShelf(ImVec2 origin, ImVec2 size) {
+    if (mode3D == Mode3D::Pose || mode3D == Mode3D::Weight) {   // these modes have no tool column
+        viewport.hudLeftInset = 18.0f;
+        MeshStatsOverlay(origin, size);
+        return;
+    }
     const bool sculptMode = mode3D == Mode3D::Sculpt;
     const float btn = sculptMode ? 30.0f : 32.0f;
     const int cols = sculptMode ? 2 : 1;
@@ -303,10 +306,10 @@ void App::ViewportShelf(ImVec2 origin, ImVec2 size) {
     viewport.hudLeftInset = width + 18.0f;
 
     ImGui::SetCursorScreenPos(ImVec2(origin.x + 8, origin.y + 8));
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.106f, 0.122f, 0.153f, 0.88f));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.043f, 0.047f, 0.055f, 0.94f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(pad, pad));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(spacing, spacing));
-    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 6.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 6.0f);
     float maxH = std::max(80.0f, size.y - 16.0f);
     if (ImGui::BeginChild("##shelf", ImVec2(width, 0), ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders,
@@ -454,7 +457,7 @@ void App::HandleShortcuts3D(bool hoveredViewport) {
 
 // ---------------------------------------------------------------- 3D Tool Settings panel
 void App::Tool3DPanel() {
-    if (!ImGui::Begin("3D Tool Settings", &showTool3D)) { ImGui::End(); return; }
+    if (!ImGui::Begin("Tool Settings", &showTool3D)) { ImGui::End(); return; }
     // Mode switch row
     const float b = 30.0f;
     for (Mode3D m : {Mode3D::Object, Mode3D::Sculpt, Mode3D::Edit, Mode3D::Retopology, Mode3D::Pose, Mode3D::Weight}) {
@@ -465,7 +468,7 @@ void App::Tool3DPanel() {
         ImGui::PopID();
     }
     ImGui::AlignTextToFramePadding();
-    ImGui::TextColored(kBrass, "%s Mode", Mode3DName(mode3D));
+    ImGui::TextColored(kAccent, "%s Mode", Mode3DName(mode3D));
     ImGui::Separator();
 
     ImGui::PushItemWidth(-130.0f);
@@ -475,14 +478,13 @@ void App::Tool3DPanel() {
         case Mode3D::Edit:       EditSettingsUI(); break;
         case Mode3D::Retopology: RetopoSettingsUI(); break;
         case Mode3D::Pose:
-            ImGui::TextColored(kBrass, "Pose Mode");
+            ImGui::TextColored(kAccent, "Pose Mode");
             Hint("Select a bone in the Armature panel, pose it, then press I to keyframe it.");
             break;
         case Mode3D::Weight:     WeightSettingsUI(); break;
     }
     ImGui::PopItemWidth();
     ImGui::Spacing();
-    Hint("Tools and settings are live; the mesh engine that applies them arrives in Milestone 2.");
     ImGui::End();
 }
 
@@ -519,7 +521,7 @@ static float FalloffCurve(int preset, float x) {
 void App::SculptSettingsUI() {
     const auto& br = kSculptBrushes[sculpt.brush];
     ImVec2 p = ImGui::GetCursorScreenPos();
-    DrawIcon(ImGui::GetWindowDrawList(), br.icon, ImVec2(p.x + 14, p.y + 14), 26, ImGui::GetColorU32(kBrass));
+    DrawIcon(ImGui::GetWindowDrawList(), br.icon, ImVec2(p.x + 14, p.y + 14), 26, ImGui::GetColorU32(kAccent));
     ImGui::Dummy(ImVec2(30, 28)); ImGui::SameLine();
     ImGui::BeginGroup(); ImGui::Text("%s", br.name); ImGui::TextDisabled("%s", BrushCategoryName(br.category)); ImGui::EndGroup();
     Hint(br.hint);
@@ -543,12 +545,12 @@ void App::SculptSettingsUI() {
     bool planeBrush = ic == Icon::SculptClay || ic == Icon::SculptClayStrips || ic == Icon::SculptClayThumb || ic == Icon::SculptFlatten ||
                       ic == Icon::SculptFill || ic == Icon::SculptScrape || ic == Icon::SculptMultiScrape || ic == Icon::SculptPolish ||
                       ic == Icon::SculptPlanarTrim || ic == Icon::SculptLayer;
-    if (planeBrush && ImGui::CollapsingHeader("Plane", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (planeBrush && CollapseHeader("Plane", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::SliderFloat("Plane Offset", &sculpt.planeOffset, -1, 1, "%.2f");
         ImGui::Checkbox("Plane Trim", &sculpt.useTrim);
         ImGui::BeginDisabled(!sculpt.useTrim); ImGui::SliderFloat("Trim Distance", &sculpt.planeTrim, 0, 1, "%.2f"); ImGui::EndDisabled();
     }
-    if ((ic == Icon::SculptCloth || ic == Icon::SculptClothFolds) && ImGui::CollapsingHeader("Cloth", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if ((ic == Icon::SculptCloth || ic == Icon::SculptClothFolds) && CollapseHeader("Cloth", ImGuiTreeNodeFlags_DefaultOpen)) {
         static const char* deform[] = {"Drag", "Push", "Pinch Point", "Pinch Perpendicular (Folds)", "Inflate", "Grab", "Expand", "Snake Hook"};
         if (ic == Icon::SculptClothFolds && sculpt.clothDeformation == 0) sculpt.clothDeformation = 3;
         ImGui::Combo("Deformation", &sculpt.clothDeformation, deform, IM_COUNTOF(deform));
@@ -560,26 +562,26 @@ void App::SculptSettingsUI() {
         ImGui::Combo("Simulation Area", &sculpt.clothSimArea, area, IM_COUNTOF(area));
         ImGui::Checkbox("Persistent", &sculpt.clothPersistent);
     }
-    if (ic == Icon::SculptPose && ImGui::CollapsingHeader("Pose", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ic == Icon::SculptPose && CollapseHeader("Pose", ImGuiTreeNodeFlags_DefaultOpen)) {
         static const char* origin[] = {"Topology", "Face Sets", "Face Sets FK"};
         ImGui::Combo("Rotation Origins", &sculpt.poseOrigin, origin, IM_COUNTOF(origin));
         ImGui::SliderInt("Segments", &sculpt.poseSegments, 1, 20);
         ImGui::SliderInt("Smooth Iterations", &sculpt.poseSmooth, 0, 10);
     }
-    if ((ic == Icon::SculptGrab || ic == Icon::SculptElastic) && ImGui::CollapsingHeader("Grab", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if ((ic == Icon::SculptGrab || ic == Icon::SculptElastic) && CollapseHeader("Grab", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Checkbox("Grab Active Vertex", &sculpt.grabActiveVertex);
         ImGui::Checkbox("Grab Silhouette", &sculpt.grabSilhouette);
     }
-    if (ic == Icon::SculptSnakeHook && ImGui::CollapsingHeader("Snake Hook", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ic == Icon::SculptSnakeHook && CollapseHeader("Snake Hook", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::SliderFloat("Rake", &sculpt.snakeRake, 0, 1, "%.2f");
         ImGui::SliderFloat("Magnify / Pinch", &sculpt.snakePinch, 0, 1, "%.2f");
     }
-    if (ic == Icon::SculptWrinkle && ImGui::CollapsingHeader("Wrinkle", ImGuiTreeNodeFlags_DefaultOpen))
+    if (ic == Icon::SculptWrinkle && CollapseHeader("Wrinkle", ImGuiTreeNodeFlags_DefaultOpen))
         ImGui::SliderFloat("Wrinkle Count", &sculpt.wrinkleCount, 1, 20, "%.0f");
-    if (ic == Icon::SculptNoise && ImGui::CollapsingHeader("Noise", ImGuiTreeNodeFlags_DefaultOpen))
+    if (ic == Icon::SculptNoise && CollapseHeader("Noise", ImGuiTreeNodeFlags_DefaultOpen))
         ImGui::SliderFloat("Noise Scale", &sculpt.noiseScale, 0.01f, 2.0f, "%.2f");
 
-    if (ic == Icon::SculptCustomImage && ImGui::CollapsingHeader("Custom Image Brush", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ic == Icon::SculptCustomImage && CollapseHeader("Custom Image Brush", ImGuiTreeNodeFlags_DefaultOpen)) {
         if (brushImage.Loaded()) {
             float w = std::min(ImGui::GetContentRegionAvail().x, 180.0f);
             float h = w * brushImage.height / std::max(1, brushImage.width);
@@ -600,7 +602,7 @@ void App::SculptSettingsUI() {
         ImGui::Checkbox("Show image in 2D viewport", &sculpt.showImageIn2D);
     }
 
-    if (ImGui::CollapsingHeader("Falloff")) {
+    if (CollapseHeader("Falloff")) {
         static const char* shapes[] = {"Sphere", "Projected"};
         ImGui::Combo("Shape", &sculpt.falloffShape, shapes, IM_COUNTOF(shapes));
         static const char* curves[] = {"Smooth", "Smoother", "Sphere", "Root", "Sharp", "Linear", "Sharper", "Inverse Square", "Constant"};
@@ -608,16 +610,16 @@ void App::SculptSettingsUI() {
         ImVec2 a = ImGui::GetCursorScreenPos();
         float w = ImGui::GetContentRegionAvail().x, h = 60.0f;
         ImDrawList* dl = ImGui::GetWindowDrawList();
-        dl->AddRectFilled(a, ImVec2(a.x + w, a.y + h), IM_COL32(20, 23, 28, 255), 4.0f);
+        dl->AddRectFilled(a, ImVec2(a.x + w, a.y + h), IM_COL32(20, 23, 28, 255));
         ImVec2 pts[64];
         for (int i = 0; i < 64; ++i) {
             float t = i / 63.0f; // t = distance from center
             pts[i] = ImVec2(a.x + 4 + t * (w - 8), a.y + h - 4 - FalloffCurve(sculpt.falloffCurve, 1.0f - t) * (h - 8));
         }
-        dl->AddPolyline(pts, 64, ImGui::GetColorU32(kBrass), 0, 2.0f);
+        dl->AddPolyline(pts, 64, ImGui::GetColorU32(kAccent), 0, 2.0f);
         ImGui::Dummy(ImVec2(w, h));
     }
-    if (ImGui::CollapsingHeader("Stroke")) {
+    if (CollapseHeader("Stroke")) {
         static const char* methods[] = {"Space", "Dots", "Drag Dot", "Anchored", "Airbrush", "Line", "Curve"};
         ImGui::Combo("Stroke Method", &sculpt.strokeMethod, methods, IM_COUNTOF(methods));
         ImGui::SliderFloat("Spacing", &sculpt.spacing, 0.01f, 5.0f, "%.2f");
@@ -627,11 +629,11 @@ void App::SculptSettingsUI() {
         ImGui::SliderFloat("Factor", &sculpt.stabilizeFactor, 0, 1, "%.2f");
         ImGui::EndDisabled();
     }
-    if (ImGui::CollapsingHeader("Symmetry")) {
+    if (CollapseHeader("Symmetry")) {
         ImGui::Text("Mirror"); ImGui::SameLine(110); Toggle("X##m", &sculpt.symX, 32); ImGui::SameLine(); Toggle("Y##m", &sculpt.symY, 32); ImGui::SameLine(); Toggle("Z##m", &sculpt.symZ, 32);
         ImGui::Text("Lock");   ImGui::SameLine(110); Toggle("X##l", &sculpt.lockX, 32); ImGui::SameLine(); Toggle("Y##l", &sculpt.lockY, 32); ImGui::SameLine(); Toggle("Z##l", &sculpt.lockZ, 32);
     }
-    if (ImGui::CollapsingHeader("Auto-Masking")) {
+    if (CollapseHeader("Auto-Masking")) {
         ImGui::Checkbox("Topology", &sculpt.maskTopology);
         ImGui::Checkbox("Face Sets", &sculpt.maskFaceSets);
         ImGui::Checkbox("Mesh Boundary", &sculpt.maskBoundary);
@@ -639,7 +641,7 @@ void App::SculptSettingsUI() {
         ImGui::Checkbox("Cavity", &sculpt.maskCavity);
         ImGui::Checkbox("View Normal", &sculpt.maskViewNormal);
     }
-    if (ImGui::CollapsingHeader("Dyntopo")) {
+    if (CollapseHeader("Dyntopo")) {
         ImGui::Checkbox("Dynamic Topology", &sculpt.dyntopo);
         ImGui::BeginDisabled(!sculpt.dyntopo);
         static const char* detailing[] = {"Relative Detail", "Constant Detail", "Brush Detail", "Manual Detail"};
@@ -649,7 +651,7 @@ void App::SculptSettingsUI() {
         ImGui::Combo("Refine Method", &sculpt.refineMethod, refine, IM_COUNTOF(refine));
         ImGui::EndDisabled();
     }
-    if (ImGui::CollapsingHeader("Remesh")) {
+    if (CollapseHeader("Remesh")) {
         ImGui::SliderFloat("Voxel Size", &sculpt.voxelSize, 0.001f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
         ImGui::BeginDisabled(); ImGui::Button("Remesh (Ctrl+R)", ImVec2(-1, 0)); ImGui::EndDisabled();
     }
@@ -659,7 +661,7 @@ void App::EditSettingsUI() {
     if (scene.Active() && scene.Active()->isCurve) { CurveSettingsUI(); return; }
     const auto& t = kEditTools[edit.tool];
     ImVec2 p = ImGui::GetCursorScreenPos();
-    DrawIcon(ImGui::GetWindowDrawList(), t.icon, ImVec2(p.x + 14, p.y + 14), 26, ImGui::GetColorU32(kBrass));
+    DrawIcon(ImGui::GetWindowDrawList(), t.icon, ImVec2(p.x + 14, p.y + 14), 26, ImGui::GetColorU32(kAccent));
     ImGui::Dummy(ImVec2(30, 28)); ImGui::SameLine();
     ImGui::BeginGroup(); ImGui::Text("%s", t.name); if (t.shortcut[0]) ImGui::TextDisabled("%s", t.shortcut); ImGui::EndGroup();
     Hint(t.hint);
@@ -742,7 +744,7 @@ void App::EditSettingsUI() {
     ImGui::Combo("Pivot Point", &edit.pivot, kPivots, IM_COUNTOF(kPivots));
     ImGui::Combo("Orientation", &edit.orientation, kOrientations, IM_COUNTOF(kOrientations));
 
-    if (ImGui::CollapsingHeader("Proportional Editing (O)")) {
+    if (CollapseHeader("Proportional Editing (O)")) {
         ImGui::Checkbox("Enabled##prop", &edit.proportional);
         ImGui::BeginDisabled(!edit.proportional);
         ImGui::Combo("Falloff", &edit.propFalloff, kFalloffs, IM_COUNTOF(kFalloffs));
@@ -751,7 +753,7 @@ void App::EditSettingsUI() {
         ImGui::Checkbox("Projected from View", &edit.propProjected);
         ImGui::EndDisabled();
     }
-    if (ImGui::CollapsingHeader("Snapping")) {
+    if (CollapseHeader("Snapping")) {
         ImGui::Checkbox("Enabled##snap", &edit.snapping);
         ImGui::BeginDisabled(!edit.snapping);
         static const char* targets[] = {"Increment", "Vertex", "Edge", "Face Project", "Face Nearest", "Volume", "Edge Center", "Edge Perpendicular"};
@@ -761,7 +763,7 @@ void App::EditSettingsUI() {
         ImGui::Text("Affect"); ImGui::SameLine(110); Toggle("Move", &edit.snapMove); ImGui::SameLine(); Toggle("Rotate", &edit.snapRotate); ImGui::SameLine(); Toggle("Scale", &edit.snapScale);
         ImGui::EndDisabled();
     }
-    if (ImGui::CollapsingHeader("Mesh Options")) {
+    if (CollapseHeader("Mesh Options")) {
         ImGui::Checkbox("Auto Merge Vertices", &edit.autoMerge);
         ImGui::BeginDisabled(!edit.autoMerge);
         ImGui::SliderFloat("Threshold", &edit.mergeThreshold, 0.00001f, 0.1f, "%.5f m", ImGuiSliderFlags_Logarithmic);
@@ -771,7 +773,7 @@ void App::EditSettingsUI() {
         ImGui::Checkbox("Topology Mirror", &edit.mirrorTopology);
         ImGui::Checkbox("Correct Face Attributes (UVs)", &edit.correctUVs);
     }
-    if (ImGui::CollapsingHeader("Overlays")) {
+    if (CollapseHeader("Overlays")) {
         ImGui::Checkbox("X-ray (Alt+Z)", &edit.xray);
         ImGui::BeginDisabled(!edit.xray); ImGui::SliderFloat("X-ray Alpha", &edit.xrayAlpha, 0, 1, "%.2f"); ImGui::EndDisabled();
         ImGui::Checkbox("Face Orientation", &edit.faceOrientation);
@@ -788,7 +790,7 @@ void App::EditSettingsUI() {
 void App::RetopoSettingsUI() {
     const auto& t = kRetopoTools[retopo.tool];
     ImVec2 p = ImGui::GetCursorScreenPos();
-    DrawIcon(ImGui::GetWindowDrawList(), t.icon, ImVec2(p.x + 14, p.y + 14), 26, ImGui::GetColorU32(kBrass));
+    DrawIcon(ImGui::GetWindowDrawList(), t.icon, ImVec2(p.x + 14, p.y + 14), 26, ImGui::GetColorU32(kAccent));
     ImGui::Dummy(ImVec2(30, 28)); ImGui::SameLine();
     ImGui::BeginGroup(); ImGui::Text("%s", t.name); if (t.shortcut[0]) ImGui::TextDisabled("Key %s", t.shortcut); ImGui::EndGroup();
     Hint(t.hint);
@@ -820,7 +822,7 @@ void App::RetopoSettingsUI() {
                 };
                 for (auto& r : rows) {
                     ImGui::TableNextRow();
-                    ImGui::TableSetColumnIndex(0); ImGui::TextColored(kBrass, "%s", r[0]);
+                    ImGui::TableSetColumnIndex(0); ImGui::TextColored(kAccent, "%s", r[0]);
                     ImGui::TableSetColumnIndex(1); ImGui::TextWrapped("%s", r[1]);
                 }
                 ImGui::EndTable();
@@ -859,11 +861,11 @@ void App::RetopoSettingsUI() {
         default: break;
     }
 
-    if (ImGui::CollapsingHeader("Symmetry", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (CollapseHeader("Symmetry", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Text("Mirror"); ImGui::SameLine(110); Toggle("X##rs", &retopo.symX, 32); ImGui::SameLine(); Toggle("Y##rs", &retopo.symY, 32); ImGui::SameLine(); Toggle("Z##rs", &retopo.symZ, 32);
         ImGui::SliderFloat("Mirror Threshold", &retopo.mirrorThreshold, 0.00001f, 0.1f, "%.5f m", ImGuiSliderFlags_Logarithmic);
     }
-    if (ImGui::CollapsingHeader("Display")) {
+    if (CollapseHeader("Display")) {
         static const char* disp[] = {"Overlay", "Hidden Line", "X-ray"};
         ImGui::Combo("Display", &retopo.display, disp, IM_COUNTOF(disp));
         ImGui::SliderFloat("Overlay Opacity", &retopo.overlayOpacity, 0, 1, "%.2f");
@@ -1006,13 +1008,13 @@ void App::AddPrimitiveMenu() {
         {Primitive::UVSphere, "UV Sphere"}, {Primitive::IcoSphere, "Ico Sphere"}, {Primitive::Cylinder, "Cylinder"},
         {Primitive::Cone, "Cone"}, {Primitive::Torus, "Torus"}, {Primitive::Grid, "Grid"},
     };
-    ImGui::TextColored(kBrass, "Clean topology - same as Blender's defaults, no subdivision.");
+    ImGui::TextColored(kAccent, "Clean topology - same as Blender's defaults, no subdivision.");
     ImGui::Spacing();
     const float cell = 118.0f;
     for (int i = 0; i < (int)(sizeof(items) / sizeof(items[0])); ++i) {
         if (i % 3) ImGui::SameLine();
         bool sel = prim == items[i].t;
-        if (sel) { ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1)); ImGui::PushStyleColor(ImGuiCol_Text, kBrass); }
+        if (sel) { ImGui::PushStyleColor(ImGuiCol_Button, AccentVec(0.22f)); ImGui::PushStyleColor(ImGuiCol_Text, kAccent); }
         ImGui::PushID(i);
         if (ImGui::Button(items[i].name, ImVec2(cell, 30))) { prim = items[i].t; p = DefaultParams(prim); }
         ImGui::PopID();
@@ -1032,7 +1034,7 @@ void App::AddPrimitiveMenu() {
     Mesh preview = BuildPrimitive(prim, p);
     ImGui::TextDisabled("%zu verts  -  %zu tris  -  %u polys", preview.VertexCount(), preview.TriCount(), preview.polyCount);
     ImGui::Separator();
-    ImGui::TextColored(kBrass, "Curves");
+    ImGui::TextColored(kAccent, "Curves");
     const float ccell = 118.0f;
     struct CurveItem { const char* name; int kind; };
     static const CurveItem curveItems[] = {{"Bezier Curve", 0}, {"Circle", 1}, {"Spiral", 2}, {"Path", 3}, {"NURBS Curve", 4}, {"NURBS Circle", 5}};
@@ -1045,7 +1047,7 @@ void App::AddPrimitiveMenu() {
         }
     }
     ImGui::Separator();
-    ImGui::TextColored(kBrass, "Camera");
+    ImGui::TextColored(kAccent, "Camera");
     if (ImGui::Button("Camera (from current view)", ImVec2(-1, 30))) {
         AddCameraAtView();
         showAddPrimitive = false;
@@ -1060,7 +1062,7 @@ void App::AddPrimitiveMenu() {
     ImGui::Separator();
     if (ImGui::Button("Cancel", ImVec2(120, 0))) { showAddPrimitive = false; ImGui::CloseCurrentPopup(); }
     ImGui::SameLine();
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1)); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kBrass);
+    ImGui::PushStyleColor(ImGuiCol_Button, kAccentDim); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kAccentMid);
     if (ImGui::Button("Add", ImVec2(120, 0))) {
         MeshObject* added = scene.AddMesh(BuildPrimitive(prim, p), PrimitiveName(prim));
         PushObjectListUndo(std::string("Add ") + PrimitiveName(prim), added, scene.activeIndex);
@@ -1075,7 +1077,7 @@ void App::AddPrimitiveMenu() {
 void App::ScriptingPanel() {
     if (!ImGui::Begin("Leorix Scripting", &showScripting)) { ImGui::End(); return; }
     if (scriptCode.empty()) scriptCode = DefaultScriptExample();
-    ImGui::TextColored(kBrass, "Lua - build meshes from parameters");
+    ImGui::TextColored(kAccent, "Lua - build meshes from parameters");
     ImGui::TextDisabled("Primitives: cube(size), sphere(r,seg,rings), ico_sphere(r,subdiv), cylinder, cone, torus, circle, grid, plane.");
     ImGui::TextDisabled("Manual: m=mesh(); a=m:vert(x,y,z); m:face(a,b,c[,d]); m:build()");
 
@@ -1114,7 +1116,7 @@ void App::ScriptingPanel() {
         }
     }
     ImGui::Separator();
-    ImGui::TextColored(kBrass, "Output");
+    ImGui::TextColored(kAccent, "Output");
     ImGui::BeginChild("##out", ImVec2(-1, -1), ImGuiChildFlags_Borders);
     ImGui::TextUnformatted(scriptOutput.empty() ? "(no output yet)" : scriptOutput.c_str());
     ImGui::EndChild();
@@ -1465,11 +1467,11 @@ void App::OpenDemo(const std::string& meshPath, int mode) {
     else ShowStatus(error);
     if (mode >= 2) SetMode3D(Mode3D::Edit);
     else if (mode == 1) SetMode3D(Mode3D::Sculpt);
-    if (mode == 3 && scene.HasMesh()) { edit.selectMode = 2; // edge: select a couple of edges to show orange
+    if (mode == 3 && scene.HasMesh()) { edit.selectMode = 2; // edge: select a couple of edges to show the accent
         const auto& tris = scene.Active()->mesh.tris;
         if (!tris.empty()) { scene.Active()->selEdges.insert(Mesh::EdgeKey(tris[0].a, tris[0].b));
                              scene.Active()->selEdges.insert(Mesh::EdgeKey(tris[0].b, tris[0].c)); } }
-    if (mode == 4 && scene.HasMesh()) { edit.selectMode = 4; // face: select a face to show yellow
+    if (mode == 4 && scene.HasMesh()) { edit.selectMode = 4; // face: select a face to show the accent
         if (scene.Active()->mesh.polyCount) scene.Active()->selFaces.insert(0); }
 }
 
@@ -1491,7 +1493,7 @@ void App::HierarchyPanel() {
         ImGui::SameLine();
         ImVec2 p = ImGui::GetCursorScreenPos();
         DrawIcon(ImGui::GetWindowDrawList(), Icon::ModeObject, ImVec2(p.x + 9, p.y + ImGui::GetTextLineHeight() * 0.5f), 15,
-                 o.selected ? ImGui::GetColorU32(kBrass) : ImGui::GetColorU32(ImGuiCol_TextDisabled));
+                 o.selected ? ImGui::GetColorU32(kAccent) : ImGui::GetColorU32(ImGuiCol_TextDisabled));
         ImGui::Dummy(ImVec2(20, 0));
         ImGui::SameLine();
         char label[160];
@@ -1513,7 +1515,7 @@ void App::HierarchyPanel() {
             }
             ImGui::EndPopup();
         }
-        if (o.active) { ImGui::SameLine(); ImGui::TextColored(kBrass, "*"); }
+        if (o.active) { ImGui::SameLine(); ImGui::TextColored(kAccent, "*"); }
         ImGui::SameLine();
         ImGui::TextDisabled("%zu v", o.mesh.VertexCount());
         ImGui::PopID();
@@ -1526,7 +1528,7 @@ void App::HierarchyPanel() {
         bool isActive = scene.activeCamera == ci;
         ImVec2 p = ImGui::GetCursorScreenPos();
         DrawIcon(ImGui::GetWindowDrawList(), Icon::Transform3D, ImVec2(p.x + 9, p.y + ImGui::GetTextLineHeight() * 0.5f), 15,
-                 sel ? ImGui::GetColorU32(kBrass) : ImGui::GetColorU32(ImGuiCol_TextDisabled));
+                 sel ? ImGui::GetColorU32(kAccent) : ImGui::GetColorU32(ImGuiCol_TextDisabled));
         ImGui::Dummy(ImVec2(20, 0)); ImGui::SameLine();
         char label[64];
         std::snprintf(label, sizeof(label), "%s##cam", scene.cameraNames[ci].c_str());
@@ -1540,7 +1542,7 @@ void App::HierarchyPanel() {
             ImGui::EndPopup();
         }
         ImGui::SameLine();
-        if (isActive) ImGui::TextColored(kBrass, "active");
+        if (isActive) ImGui::TextColored(kAccent, "active");
         else ImGui::TextDisabled("%.0f mm", scene.cameras[ci].focalLengthMm);
         ImGui::PopID();
     }
@@ -1577,7 +1579,7 @@ void App::HierarchyPanel() {
         Float3 scl = ScaleToUser(o->transform.scale);
         if (ImGui::DragFloat3("Scale", &scl.x, 0.01f, 0.001f, 1000.0f, "%.3f")) o->transform.scale = ScaleFromUser(scl);
         ImGui::PopItemWidth();
-        ImGui::TextDisabled("G move  |  R rotate  |  S scale  |  X/Y/Z axis  (Z is up)");
+        ImGui::PushStyleColor(ImGuiCol_Text, kTextMuted); ImGui::TextWrapped("G move, R rotate, S scale, X/Y/Z axis (Z is up)"); ImGui::PopStyleColor();
     }
     ImGui::End();
 }
@@ -1919,7 +1921,7 @@ void App::WorldPanel() {
     ImGui::EndDisabled();
     ImGui::SliderFloat("Strength", &world.strength, 0.0f, 4.0f, "%.2f");
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "HDRI environment"); ImGui::Separator();
+    SectionHeader("HDRI environment");
     if (hdri.Loaded()) {
         size_t slash = hdriPath.find_last_of("/\\");
         ImGui::TextDisabled("%s  (%d x %d)", (slash == std::string::npos ? hdriPath : hdriPath.substr(slash + 1)).c_str(),
@@ -1932,7 +1934,7 @@ void App::WorldPanel() {
         if (i % 4) ImGui::SameLine();
         ImGui::PushID(1000 + i);
         bool active = hdriPreset == i && hdri.Loaded();
-        if (active) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1.0f));
+        if (active) ImGui::PushStyleColor(ImGuiCol_Button, AccentVec(0.30f));
         if (hdriThumbs[i].Valid()) {
             if (ImGui::ImageButton("##hdri", hdriThumbs[i].Id(), ImVec2(cell - 8, (cell - 8) * 0.5f))) ApplyHdriPreset(i);
         } else if (ImGui::Button(HdriPresetName((HdriPreset)i), ImVec2(cell, 32))) ApplyHdriPreset(i);
@@ -1954,18 +1956,18 @@ if (ImGui::SliderFloat("HDRI Strength", &hdriStrength, 0.0f, 5.0f, "%.2f")) hdri
     ImGui::EndDisabled();
     ImGui::TextDisabled("Shift + right-drag in the viewport spins the environment.");
 
-    ImGui::Spacing(); ImGui::TextColored(kBrass, "SUN"); ImGui::Separator();
+    SectionHeader("Sun");
     ImGui::SliderFloat("Elevation", &world.sunElevation, -90.0f, 90.0f, "%.0f deg");
     ImGui::SliderFloat("Rotation", &world.sunAzimuth, -180.0f, 180.0f, "%.0f deg");
     ImGui::ColorEdit3("Sun Color", world.sunColor, ImGuiColorEditFlags_NoInputs);
     ImGui::SliderFloat("Sun Strength", &world.sunStrength, 0.0f, 8.0f, "%.2f");
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Film"); ImGui::Separator();
+    SectionHeader("Film");
     ImGui::SliderFloat("Exposure", &world.exposure, 0.05f, 8.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
     ImGui::Checkbox("Transparent background", &world.filmTransparent);
     ImGui::Checkbox("Studio light in Solid mode", &world.studioLightInSolid);
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Wireframe"); ImGui::Separator();
+    SectionHeader("Wireframe");
     ImGui::ColorEdit3("Wire colour", wireColor, ImGuiColorEditFlags_NoInputs);
     ImGui::SliderFloat("Glow", &meshPrefs.wireGlow, 0.0f, 2.0f, "%.2f");
     meshPrefs.wireNeon = IM_COL32((int)(wireColor[0] * 255), (int)(wireColor[1] * 255), (int)(wireColor[2] * 255), 255);
@@ -2069,7 +2071,7 @@ void App::MaterialPanel() {
         if (ImGui::IsItemActivated()) { dragBefore = std::make_shared<Material>(); CopyMaterialParams(*dragBefore, frameStart); }
         if (ImGui::IsItemDeactivatedAfterEdit() && dragBefore) { pushParams(label, *dragBefore); dragBefore.reset(); }
     };
-    ImGui::TextColored(kBrass, "%s", o->name.c_str());
+    ImGui::TextColored(kAccent, "%s", o->name.c_str());
     ImGui::PushItemWidth(-110.0f);
     ImGui::ColorEdit3("Base Color", mat.baseColor, ImGuiColorEditFlags_NoInputs); track("Edit Base Color");
     ImGui::SliderFloat("Roughness", &mat.roughness, 0.0f, 1.0f, "%.2f"); track("Edit Roughness");
@@ -2078,8 +2080,7 @@ void App::MaterialPanel() {
     ImGui::PopItemWidth();
 
     ImGui::Spacing();
-    ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Surface");
-    ImGui::Separator();
+    SectionHeader("Surface");
     ImGui::PushItemWidth(-110.0f);
     ImGui::SliderFloat("Specular", &mat.specular, 0.0f, 1.0f, "%.2f"); track("Edit Specular");
     ImGui::SliderFloat("Opacity", &mat.opacity, 0.0f, 1.0f, "%.2f"); track("Edit Opacity");
@@ -2094,7 +2095,7 @@ void App::MaterialPanel() {
     if (mat.parallax && !mat.HasCpu(MapSlot::Height)) ImGui::TextDisabled("Needs a Height map.");
 
     ImGui::Spacing();
-    ImGui::TextColored(kBrass, "EMISSION & TRANSMISSION");
+    SectionHeader("Emission and transmission");
     ImGui::Separator();
     ImGui::PushItemWidth(-110.0f);
     ImGui::ColorEdit3("Emission Color", mat.emissionColor, ImGuiColorEditFlags_NoInputs); track("Edit Emission Color");
@@ -2110,8 +2111,7 @@ void App::MaterialPanel() {
     ImGui::TextDisabled("Emission and glass apply in the path tracer (F12).");
 
     ImGui::Spacing();
-    ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Subsurface scattering");
-    ImGui::Separator();
+    SectionHeader("Subsurface scattering");
     ImGui::PushItemWidth(-110.0f);
     ImGui::SliderFloat("Weight", &mat.sssWeight, 0.0f, 1.0f, "%.3f"); track("Edit Weight");
     ImGui::BeginDisabled(mat.sssWeight <= 0.0f);
@@ -2133,7 +2133,7 @@ void App::MaterialPanel() {
     Hint("Pick one or more images. The map each one goes into is read from its file name, "
          "the way Node Wrangler does it: _BaseColor, _Normal, _Roughness, _Metallic, _AO, _Height, _Emissive.");
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Maps"); ImGui::Separator();
+    SectionHeader("Maps");
     for (int i = 0; i < (int)MapSlot::Count; ++i) {
         MapSlot slot = (MapSlot)i;
         ImGui::PushID(i);
@@ -2145,7 +2145,7 @@ void App::MaterialPanel() {
             ImGui::Dummy(ImVec2(44, 44)); ImGui::SameLine();
         }
         ImGui::BeginGroup();
-        ImGui::TextColored(has ? kBrass : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "%s", MapSlotName(slot));
+        ImGui::TextColored(has ? kAccent : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "%s", MapSlotName(slot));
         if (has) {
             std::string p = mat.paths[i];
             size_t slash = p.find_last_of("/\\");
@@ -2260,7 +2260,7 @@ void App::CameraPanel() {
     int editing = CameraSelected() ? selectedCamera : scene.activeCamera;
     editing = std::clamp(editing, 0, (int)scene.cameras.size() - 1);
     SceneCamera& c = scene.cameras[editing];
-    ImGui::TextColored(kBrass, "%s", scene.cameraNames[editing].c_str());
+    ImGui::TextColored(kAccent, "%s", scene.cameraNames[editing].c_str());
     ImGui::SameLine();
     if (editing == scene.activeCamera) ImGui::TextDisabled("(active)");
     else if (ImGui::SmallButton("Make Active")) { scene.activeCamera = editing; cameraDirty = true; }
@@ -2280,21 +2280,21 @@ void App::CameraPanel() {
     ImGui::SliderFloat("Clip Start", &c.clipStart, 0.001f, 10.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
     ImGui::SliderFloat("Clip End", &c.clipEnd, 1.0f, 10000.0f, "%.0f m", ImGuiSliderFlags_Logarithmic);
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Depth of field"); ImGui::Separator();
+    SectionHeader("Depth of field");
     ImGui::Checkbox("Enable##dof", &c.dof);
     ImGui::BeginDisabled(!c.dof);
     ImGui::SliderFloat("Focus Distance", &c.focusDistance, 0.05f, 200.0f, "%.2f m", ImGuiSliderFlags_Logarithmic);
     ImGui::SliderFloat("F-Stop", &c.fStop, 0.95f, 22.0f, "f/%.1f", ImGuiSliderFlags_Logarithmic);
     ImGui::EndDisabled();
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Viewport display"); ImGui::Separator();
+    SectionHeader("Viewport display");
     ImGui::Checkbox("Passepartout", &c.showPassepartout);
     ImGui::BeginDisabled(!c.showPassepartout);
     ImGui::SliderFloat("Dim", &c.passepartoutAlpha, 0.0f, 1.0f, "%.2f");
     ImGui::EndDisabled();
     ImGui::PopItemWidth();
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Transform"); ImGui::Separator();
+    SectionHeader("Transform");
     ImGui::PushItemWidth(-120.0f);
     {
         Float3 ut = ToUser(c.target);
@@ -2388,7 +2388,7 @@ void App::ArmaturePanel() {
         });
     };
 
-    ImGui::TextColored(kBrass, "%s", o->name.c_str());
+    ImGui::TextColored(kAccent, "%s", o->name.c_str());
     ImGui::TextDisabled("%zu bone%s  |  %s", arm.bones.size(), arm.bones.size() == 1 ? "" : "s",
                         arm.Bound() ? "skinned" : "not parented");
     ImGui::Separator();
@@ -2434,7 +2434,7 @@ void App::ArmaturePanel() {
     if (!rigMsg.empty()) ShowStatus(rigMsg);
     ArmatureLinkUI(*o);
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Bones"); ImGui::Separator();
+    SectionHeader("Bones");
     int removeBone = -1;
     for (int i = 0; i < (int)arm.bones.size(); ++i) {
         Bone& b = arm.bones[i];
@@ -2478,7 +2478,7 @@ void App::ArmaturePanel() {
             if (ImGui::IsItemActivated()) dragBefore = std::make_shared<Bone>(frameStart);
             if (ImGui::IsItemDeactivatedAfterEdit() && dragBefore) { pushBone(label, *dragBefore); dragBefore.reset(); }
         };
-        ImGui::Spacing(); ImGui::TextColored(kBrass, "POSE  -  %s", b.name.c_str()); ImGui::Separator();
+        { char hd[96]; std::snprintf(hd, sizeof(hd), "Pose: %s", b.name.c_str()); SectionHeader(hd); }
         ImGui::PushItemWidth(-90.0f);
         bool changed = false;
         Float3 deg{b.poseRotation.x * 57.2957795f, b.poseRotation.y * 57.2957795f, b.poseRotation.z * 57.2957795f};
@@ -2701,7 +2701,7 @@ void App::TimelinePanel() {
         ApplyAnimation(playback.frame);
     }
     float rulerY = topLeft.y;
-    dl->AddRectFilled(ImVec2(topLeft.x + labelW, rulerY), ImVec2(topLeft.x + labelW + trackW, rulerY + 20), IM_COL32(26, 30, 38, 255), 3.0f);
+    dl->AddRectFilled(ImVec2(topLeft.x + labelW, rulerY), ImVec2(topLeft.x + labelW + trackW, rulerY + 20), IM_COL32(26, 30, 38, 255));
     int step = std::max(1, (f1 - f0) / 12);
     for (int fr = f0; fr <= f1; fr += step) {
         float x = frameToX((float)fr, topLeft.x + labelW);
@@ -2920,7 +2920,7 @@ void App::PushLayerStructureUndo(const std::string& label, MapDoc& m, std::funct
 
 void App::HistoryPanel() {
     if (!ImGui::Begin("History", &showHistory)) { ImGui::End(); return; }
-    ImGui::TextColored(kBrass, "%d step%s  |  %.1f MB", undoStack.Count(), undoStack.Count() == 1 ? "" : "s",
+    ImGui::TextColored(kAccent, "%d step%s  |  %.1f MB", undoStack.Count(), undoStack.Count() == 1 ? "" : "s",
                        undoStack.Bytes() / (1024.0 * 1024.0));
     ImGui::Separator();
     const auto& entries = undoStack.Entries();
@@ -3072,10 +3072,10 @@ void App::DrawUVOverlay(ImVec2 a, ImVec2 b) {
         for (size_t ti = 0; ti * 3 + 2 < uv.size(); ++ti)
             for (int e = 0; e < 3; ++e) {
                 size_t c0 = ti * 3 + e, c1 = ti * 3 + (e + 1) % 3;
-                if (uvSel[c0] && uvSel[c1]) dl->AddLine(toScreen(uv[c0]), toScreen(uv[c1]), IM_COL32(240, 150, 40, 255), 1.5f);
+                if (uvSel[c0] && uvSel[c1]) dl->AddLine(toScreen(uv[c0]), toScreen(uv[c1]), AccentU32(255), 1.5f);
             }
         for (size_t c = 0; c < uv.size(); ++c)
-            if (uvSel[c]) dl->AddCircleFilled(toScreen(uv[c]), 2.5f, IM_COL32(240, 150, 40, 255));
+            if (uvSel[c]) dl->AddCircleFilled(toScreen(uv[c]), 2.5f, AccentU32(255));
     }
 }
 
@@ -3462,7 +3462,7 @@ void App::ModifierPanel() {
     MeshObject* o = scene.Active();
     if (!o) { ImGui::TextDisabled("No object selected."); ImGui::End(); return; }
 
-    ImGui::TextColored(kBrass, "%s", o->name.c_str());
+    ImGui::TextColored(kAccent, "%s", o->name.c_str());
     if (o->hasDisplay)
         ImGui::TextDisabled("base %zu verts  ->  %zu verts after the stack",
                             o->mesh.VertexCount(), o->displayMesh.VertexCount());
@@ -3490,7 +3490,7 @@ void App::ModifierPanel() {
     for (int i = 0; i < (int)o->modifiers.size(); ++i) {
         Modifier& m = o->modifiers[i];
         ImGui::PushID(i);
-        bool open = ImGui::CollapsingHeader(ModifierName(m.type), ImGuiTreeNodeFlags_DefaultOpen);
+        bool open = CollapseHeader(ModifierName(m.type), ImGuiTreeNodeFlags_DefaultOpen);
         ImGui::SameLine(ImGui::GetWindowWidth() - 110);
         if (ImGui::Checkbox("##on", &m.enabled)) o->stackDirty = true;
         ImGui::SameLine();
@@ -3733,7 +3733,7 @@ void App::RayTracingPanel() {
                        vk.gpu.HardwareRayTracing() ? "available" : "not available");
     ImGui::TextDisabled("This render runs on the CPU. The Vulkan RT backend will use the GPU.");
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Output"); ImGui::Separator();
+    SectionHeader("Output");
     ImGui::PushItemWidth(-130.0f);
     static int resPreset = 1;
     static const char* presets[] = {"640 x 360", "960 x 540", "1280 x 720", "1920 x 1080", "Custom"};
@@ -3744,11 +3744,11 @@ void App::RayTracingPanel() {
     if (resPreset == 4) { ImGui::InputInt("Width", &rt.width, 0); ImGui::InputInt("Height", &rt.height, 0); }
     ImGui::Checkbox("Transparent film", &rt.transparentFilm);
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Sampling"); ImGui::Separator();
+    SectionHeader("Sampling");
     ImGui::SliderInt("Samples", &rt.samples, 1, 2048, "%d", ImGuiSliderFlags_Logarithmic);
     ImGui::SliderInt("Seed", &rt.seed, 0, 1024);
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Light paths"); ImGui::Separator();
+    SectionHeader("Light paths");
     ImGui::SliderInt("Max Bounces", &rt.maxBounces, 0, 32);
     ImGui::SliderInt("Diffuse", &rt.diffuseBounces, 0, 32);
     ImGui::SliderInt("Glossy", &rt.glossyBounces, 0, 32);
@@ -3758,7 +3758,7 @@ void App::RayTracingPanel() {
     ImGui::SliderFloat("Clamp", &rt.clampIndirect, 0.5f, 32.0f, "%.1f");
     ImGui::EndDisabled();
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Denoise"); ImGui::Separator();
+    SectionHeader("Denoise");
     ImGui::Checkbox("Denoise result", &rt.denoise);
     ImGui::BeginDisabled(!rt.denoise);
     ImGui::PushItemWidth(-130.0f);
@@ -3767,12 +3767,12 @@ void App::RayTracingPanel() {
     ImGui::EndDisabled();
     ImGui::Checkbox("Emissive surfaces light the scene", &rt.emissiveLights);
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Shadows"); ImGui::Separator();
+    SectionHeader("Shadows");
     ImGui::Checkbox("Trace shadows", &rt.shadows);
     ImGui::SliderFloat("Sun Angle", &rt.sunAngleDeg, 0.1f, 20.0f, "%.2f deg");
     ImGui::TextDisabled("Wider sun = softer shadow edges.");
 
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Performance"); ImGui::Separator();
+    SectionHeader("Performance");
     ImGui::SliderInt("Threads (0 = all)", &rt.threads, 0, 64);
     ImGui::PopItemWidth();
 
@@ -3781,8 +3781,8 @@ void App::RayTracingPanel() {
         ImGui::ProgressBar(tracer.Progress(), ImVec2(-1, 0));
         if (ImGui::Button("Cancel", ImVec2(-1, 0))) { tracer.Cancel(); ShowStatus("Render cancelled"); }
     } else {
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1));
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kBrass);
+        ImGui::PushStyleColor(ImGuiCol_Button, kAccentDim);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kAccentMid);
         if (ImGui::Button("Render Image  (F12)", ImVec2(-1, 34))) StartRender();
         ImGui::PopStyleColor(2);
     }
@@ -3920,7 +3920,7 @@ void App::MultiresPanel() {
     MeshObject* o = scene.Active();
     if (!o) { ImGui::TextDisabled("No object selected."); ImGui::End(); return; }
 
-    ImGui::TextColored(kBrass, "%s", o->name.c_str());
+    ImGui::TextColored(kAccent, "%s", o->name.c_str());
     if (o->multires.valid) {
         ImGui::TextDisabled("base %zu verts  ->  level %d: %zu verts", o->mesh.VertexCount(),
                             o->multires.levels, o->multires.VertexCount());

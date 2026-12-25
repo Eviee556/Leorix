@@ -1,4 +1,5 @@
 #include "viewport/Viewport3D.h"
+#include "app/Theme.h"
 #include "mesh/Mesh.h"
 #include "viewport/MeshView.h"
 #include <algorithm>
@@ -149,8 +150,13 @@ bool Viewport3D::Draw(const char* title, bool* open, const char* gpuName,
     ImGui::PopStyleVar();
     if (!visible) { ImGui::End(); hovered = false; return false; }
 
-    // ---- header bar
-    ImGui::SetCursorPos(ImVec2(8, ImGui::GetCursorPosY() + 4));
+    // ---- header bar: a flat strip with a hairline under it, tools inside
+    const float stripH = ImGui::GetFrameHeight() + 10.0f;
+    ImVec2 stripMin = ImGui::GetCursorScreenPos();
+    ImVec2 stripMax(stripMin.x + ImGui::GetContentRegionAvail().x, stripMin.y + stripH);
+    ImGui::GetWindowDrawList()->AddRectFilled(stripMin, stripMax, IM_COL32(16, 18, 22, 255));
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(stripMin.x, stripMax.y - 0.5f), ImVec2(stripMax.x, stripMax.y - 0.5f), IM_COL32(255, 255, 255, 36));
+    ImGui::SetCursorScreenPos(ImVec2(stripMin.x + 8, stripMin.y + 5));
     if (header) { header(); ImGui::SameLine(); }
     // Blender's four shading modes.
     {
@@ -161,20 +167,24 @@ bool Viewport3D::Draw(const char* title, bool* open, const char* gpuName,
             {"Material", "Material Preview: base colour textures, lit by the Environment settings"},
             {"Rendered", "Rendered: environment lighting, overlays hidden (path tracer still to come)"},
         };
+        // short labels when the viewport is narrow (the canvas split beside it)
+        const bool narrow = ImGui::GetWindowWidth() < 760.0f * ImGui::GetStyle().FontScaleDpi;
+        static const char* const shortLabels[] = {"Wire", "Solid", "Mat", "Rend"};
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(2, 0));
         for (int i = 0; i < 4; ++i) {
             bool on = shadingIndex == i;
-            if (on) { ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1)); ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.98f, 0.9f, 0.8f, 1)); }
-            if (ImGui::Button(items[i].label)) { shadingIndex = i; shadingPicked = true; }
-            if (on) ImGui::PopStyleColor(2);
+            if (FlatToggle(narrow ? shortLabels[i] : items[i].label, on)) { shadingIndex = i; shadingPicked = true; }
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", items[i].tip);
             ImGui::SameLine();
         }
         ImGui::PopStyleVar();
     }
-    if (ImGui::Button("Reset View")) ResetCamera();
-    ImGui::SameLine();
-    ImGui::Checkbox("Grid", &showGrid);
+    if (ImGui::GetContentRegionAvail().x > 110.0f * ImGui::GetStyle().FontScaleDpi) {   // drop these two before clipping the shading row
+        if (FlatToggle("Reset", false)) ResetCamera();
+        ImGui::SameLine();
+        if (FlatToggle("Grid", showGrid)) showGrid = !showGrid;
+    }
+    ImGui::SetCursorScreenPos(ImVec2(stripMin.x, stripMax.y));
 
     // ---- viewport area
     origin = ImGui::GetCursorScreenPos();
@@ -275,7 +285,7 @@ bool Viewport3D::Draw(const char* title, bool* open, const char* gpuName,
                   ViewTitle().c_str(), modeLabel, gpuName ? gpuName : "GPU");
     ImVec2 ts = ImGui::CalcTextSize(hud);
     ImVec2 hp(origin.x + hudLeftInset, origin.y + size.y - ts.y - 18);
-    dl->AddRectFilled(ImVec2(hp.x - 6, hp.y - 5), ImVec2(hp.x + ts.x + 8, hp.y + ts.y + 5), IM_COL32(15, 18, 22, 185), 5.0f);
+    dl->AddRectFilled(ImVec2(hp.x - 6, hp.y - 5), ImVec2(hp.x + ts.x + 8, hp.y + ts.y + 5), IM_COL32(8, 9, 11, 200));
     dl->AddText(hp, IM_COL32(232, 227, 216, 255), hud);
     dl->PopClipRect();
 

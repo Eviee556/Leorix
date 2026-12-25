@@ -75,7 +75,11 @@ public:
     std::string batchRenderPath;
     void ApplyHdriPreset(int preset);
     void SetRenderSamples(int n) { rt.samples = std::clamp(n, 1, 4096); }
+    void ShowSplit() { splitCenter = true; resetLayout = true; }
     void ShowUVEditor() { showUV = true; RebuildUVLayout(); }
+    // Top-bar workspaces: 0 Model, 1 Sculpt, 2 UV, 3 Paint, 4 Rig, 5 Render. Name form is for the command line.
+    void SetWorkspaceTab(int tab);
+    bool SetWorkspaceTabByName(const std::string& name);
     void SetShading(int index) { shading = (ShadingMode)std::clamp(index, 0, 3); shadingChosen = true; }
     void OpenDemo(const std::string& meshPath, int mode); // load a mesh + workspace for screenshots
     bool quitRequested = false;
@@ -155,6 +159,10 @@ private:
     bool showVisualScripting = false;
     bool showScripting = false, showAbout = false, resetLayout = false, showNewProject = true;
     bool showHierarchy = true;
+    int  wsTab = 0;                 // highlighted workspace tab in the menu bar
+    bool splitCenter = false;       // 2D canvas beside the viewport instead of tabbed with it
+    bool centerFront2D = false;     // the canvas, not the viewport, is the selected centre tab
+    int  focusFrames = 0;           // frames until the centre tab takes keyboard focus after a layout rebuild
     bool canvas2DHovered = false;   // set by Canvas2DPanel; 2D tool shortcuts require it
     bool showAddPrimitive = false;
 

@@ -1,4 +1,5 @@
 #include "app/Icons.h"
+#include "app/Theme.h"
 #include <cmath>
 #include <initializer_list>
 
@@ -199,17 +200,17 @@ void DrawIcon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 col) {
 }
 
 bool IconButton(const char* id, Icon icon, bool active, const char* tooltip, float size) {
-    const ImVec4 brass(0.82f, 0.63f, 0.31f, 1.0f);
-    if (active) {
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.82f, 0.63f, 0.31f, 0.18f));
-        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.49f, 0.38f, 0.19f, 1.0f));
-    }
-    bool pressed = ImGui::Button(id, ImVec2(size, size));
-    if (active) ImGui::PopStyleColor(2);
-    ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
-    ImU32 col = active ? ImGui::GetColorU32(brass)
-                       : ImGui::GetColorU32(ImGui::IsItemHovered() ? ImGuiCol_Text : ImGuiCol_TextDisabled);
-    DrawIcon(ImGui::GetWindowDrawList(), icon, ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f), size * 0.56f, col);
-    if (tooltip && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", tooltip);
+    // Flat square cell: faint fill on hover, an accent rule down the left edge when selected.
+    ImVec2 p = ImGui::GetCursorScreenPos();
+    bool pressed = ImGui::InvisibleButton(id, ImVec2(size, size));
+    bool hot = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImVec2 q(p.x + size, p.y + size);
+    if (active) dl->AddRectFilled(p, q, AccentU32(36));
+    else if (hot || held) dl->AddRectFilled(p, q, IM_COL32(255, 255, 255, held ? 28 : 15));
+    if (active) dl->AddRectFilled(p, ImVec2(p.x + 2, q.y), AccentU32(255));
+    ImU32 col = active ? AccentU32(255) : ImGui::GetColorU32(hot ? kTextPrimary : kTextSecondary);
+    DrawIcon(dl, icon, ImVec2((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f), size * 0.56f, col);
+    if (tooltip && hot && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", tooltip);
     return pressed;
 }

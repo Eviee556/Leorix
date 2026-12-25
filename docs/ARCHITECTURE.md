@@ -134,6 +134,24 @@ and `App3D.cpp` holds the 3D editor: object and edit modes, tools, panels for mo
 materials, environment, camera, render and animation. Workspaces (`Texture2D`, `Design3D`,
 `Creation3D`, `Animation3D`, `Render3D`, `Webcomic`, `Scene25D`) rearrange the same panels.
 
+### Interface layout and theme
+
+`BuildDefaultLayout` in `App.cpp` builds the dock tree with ImGui's DockBuilder: a labelled tool
+strip, then a left column split in two (tool settings over the active object's properties), the
+scene tree, maps and layers in a right column, a bottom strip for the timeline and render info, and
+the centre. The 2D canvas and the 3D viewport are tabs of the centre node, or side by side after
+`View > Split`. The six tabs in the main menu bar call `App::SetWorkspaceTab`, which applies a panel
+preset, picks a 3D mode and chooses which centre tab is in front.
+
+`app/Theme.h` is the only place colours are defined: `kAccent` (signal cyan, #4cc9e0) and its
+dim and mid steps, plus the three text roles. Nothing else hard-codes an accent, and the viewport
+selection outline, edge, face and vertex highlights read from it too. `Theme.cpp` sets square
+corners, hairline borders, a 6 px scrollbar and flat tabs, and also holds the small custom widgets
+that do not exist in ImGui: `SectionHeader`, `FlatToggle`, `CollapseHeader` and `DrawDockChrome`,
+which draws the accent underline on the focused panel's title strip. The font is Bahnschrift, with
+Segoe UI and ImGui's built-in font as fallbacks. The status bar is drawn by hand as cells divided by
+hairlines.
+
 ---
 
 ## 4. Startup, Vulkan and the frame loop
@@ -170,7 +188,7 @@ sequenceDiagram
     M->>S: SDL_Vulkan_CreateSurface
     M->>V: check present support on chosen queue family
     M->>I: create swapchain (B8G8R8A8 / R8G8B8A8 UNORM, FIFO = vsync)
-    M->>I: CreateContext, docking + multi-viewport, graphite and brass theme, fonts
+    M->>I: CreateContext, docking + multi-viewport, ink theme with one cyan accent, fonts
     M->>I: ImGui_ImplSDL3 + ImGui_ImplVulkan (Vulkan 1.3, volk)
     M->>A: construct App, apply CLI demo/automation flags
     M->>S: show window
@@ -213,6 +231,8 @@ The same executable doubles as a command-line tool:
 | `--samples n` + `--render out.png` | Path trace to a PNG, then quit (batch rendering) |
 | `--brush image` | Loads a sculpt brush stamp |
 | `--uv 1` | Opens the UV editor |
+| `--workspace name` | Applies a menu-bar workspace: model, sculpt, uv, paint, rig, render, weight |
+| `--screenshot out.png` | Runs the UI for `--frames n` frames (default 24), writes the swapchain image as a PNG and quits. `--size WxH` sets the window size in pixels, `--split 1` puts the canvas beside the viewport |
 
 ---
 

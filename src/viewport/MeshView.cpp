@@ -594,7 +594,7 @@ PickResult DrawAndPickMesh(ImDrawList* dl, const Viewport3D& vp, MeshObject& obj
 
     // ---- edit-mode highlights, drawn exactly on the elements
     if (editMode) {
-        // faces (yellow): selected fills + hover fill
+        // faces: selected fills + hover fill
         if (selectMode & 4) {
             for (const auto& t : mesh.tris) {
                 bool sel = obj.selFaces.count(t.poly) != 0;
@@ -604,7 +604,7 @@ PickResult DrawAndPickMesh(ImDrawList* dl, const Viewport3D& vp, MeshObject& obj
                 if (A.ok && B.ok && C.ok) dl->AddTriangleFilled(A.s, B.s, C.s, sel ? prefs.faceSelected : prefs.faceHover);
             }
         }
-        // edges (orange)
+        // edges
         if (selectMode & 2) {
             for (uint64_t key : obj.selEdges) {
                 uint32_t a = uint32_t(key >> 32), b = uint32_t(key & 0xFFFFFFFF);
@@ -615,7 +615,7 @@ PickResult DrawAndPickMesh(ImDrawList* dl, const Viewport3D& vp, MeshObject& obj
                 if (a < vn && b < vn && proj[a].ok && proj[b].ok) dl->AddLine(proj[a].s, proj[b].s, prefs.edgeHover, 2.6f);
             }
         }
-        // vertices (purple selected, small dots for all)
+        // vertices (accent when selected, small dots for all)
         const ViewportDepth& zbuf = SharedViewportDepth();
         auto visibleAt = [&](size_t i) { return prefs.xray || !zbuf.Occluded(proj[i].s, proj[i].z); };
         if (selectMode & 1) {
@@ -640,9 +640,9 @@ PickResult DrawAndPickMesh(ImDrawList* dl, const Viewport3D& vp, MeshObject& obj
             if (pick.hit && proj[pick.vertex].ok) dl->AddCircle(proj[pick.vertex].s, 5.0f, prefs.vertexSelected, 0, 2.0f);
         }
     }
-    // Object mode: selected objects get an orange outline, like Blender's selection highlight.
+    // Object mode: selected objects get an accent outline.
     if (!editMode && !retopoMode && obj.selected && !visible.empty() && shading != ShadingMode::Rendered) {
-        ImU32 outline = obj.active ? IM_COL32(255, 160, 60, 235) : IM_COL32(220, 120, 40, 200);
+        ImU32 outline = obj.active ? AccentU32(245) : AccentU32(150);
         // Silhouette = edges shared by a front-facing and a back-facing triangle, or by only one.
         static std::unordered_map<uint64_t, int> edgeFaces;
         edgeFaces.clear();

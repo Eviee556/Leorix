@@ -13,3 +13,4 @@ imgui.ini
 # local build logs and installer output
 build-config.log
 /LeorixNative-Setup.exe
+leorix_layout.ini

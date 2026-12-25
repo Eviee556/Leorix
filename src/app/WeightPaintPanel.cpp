@@ -2,6 +2,7 @@
 // operations, transfer, and undo. The weight math lives in anim/WeightPaint so the self-test can
 // check it without a window.
 #include "app/App.h"
+#include "app/Theme.h"
 #include "anim/ArmatureLink.h"
 #include "imgui.h"
 #include <algorithm>
@@ -160,7 +161,7 @@ void App::WeightViewportInput(ImDrawList* dl, ImVec2 mouse) {
             weightAdjust = 0;
         }
         ImGui::SetMouseCursor(ImGuiMouseCursor_None);
-        dl->AddCircle(mouse, weightPaint.brush.radiusPx, IM_COL32(230, 180, 90, 230), 64, 1.6f);
+        dl->AddCircle(mouse, weightPaint.brush.radiusPx, AccentU32(230), 64, 1.6f);
         char t[48];
         std::snprintf(t, sizeof t, weightAdjust == 1 ? "Radius %.0f px" : "Strength %.2f", weightAdjust == 1 ? weightPaint.brush.radiusPx : weightPaint.brush.strength);
         dl->AddText(ImVec2(mouse.x + 12, mouse.y - 22), IM_COL32(240, 240, 240, 255), t);
@@ -222,7 +223,7 @@ void App::WeightViewportInput(ImDrawList* dl, ImVec2 mouse) {
 
     ImGui::SetMouseCursor(weightPaint.tool == 0 ? ImGuiMouseCursor_None : ImGuiMouseCursor_Hand);
     if (weightPaint.tool == 0)
-        dl->AddCircle(mouse, weightPaint.brush.radiusPx, lastPick.hit ? IM_COL32(230, 180, 90, 230) : IM_COL32(150, 158, 175, 120), 64, 1.6f);
+        dl->AddCircle(mouse, weightPaint.brush.radiusPx, lastPick.hit ? AccentU32(230) : IM_COL32(150, 158, 175, 120), 64, 1.6f);
 
     // Weight under the cursor, in the status bar (only when it changes, so other messages still show).
     if (onActive && src && activeBone >= 0 && activeBone < (int)src->armature.bones.size() && o->armature.Bound()) {
@@ -279,7 +280,7 @@ void App::WeightSettingsUI() {
     ImGui::SameLine();
     ImGui::Checkbox("Contours", &weightPaint.contours);
 
-    if (ImGui::CollapsingHeader("Bones", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (CollapseHeader("Bones", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::InputTextWithHint("##bonefilter", "Search bones", weightPaint.boneFilter, sizeof weightPaint.boneFilter);
         const std::vector<int> counts = BoneInfluenceCounts(arm, bones.size());
         if (ImGui::BeginChild("##wbones", ImVec2(0, std::min(220.0f, 24.0f * (float)bones.size() + 8)), ImGuiChildFlags_Borders)) {
@@ -308,7 +309,7 @@ void App::WeightSettingsUI() {
         ImGui::TextDisabled("Ctrl+click a bone in the viewport to pick it.");
     }
 
-    if (ImGui::CollapsingHeader("Weight Tools")) {
+    if (CollapseHeader("Weight Tools")) {
         ImGui::Checkbox("All Bones", &weightPaint.allBones);
         ImGui::SetItemTooltip("Off: the operations below work on the active bone only");
         const bool all = weightPaint.allBones;
@@ -361,7 +362,7 @@ void App::WeightSettingsUI() {
         ImGui::SetItemTooltip("Vertices selected in Edit Mode get this weight on the active bone");
     }
 
-    if (ImGui::CollapsingHeader("Transfer Weights")) {
+    if (CollapseHeader("Transfer Weights")) {
         // Sources: other meshes deformed by the same bones.
         MeshObject* chosen = weightPaint.transferSource > 0 ? scene.FindById((uint32_t)weightPaint.transferSource) : nullptr;
         if (chosen && (chosen == o || !chosen->armature.Bound() || BoneSource(scene, *chosen) != srcc)) chosen = nullptr;

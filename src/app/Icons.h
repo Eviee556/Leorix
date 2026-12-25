@@ -28,5 +28,5 @@ enum class Icon {
 
 void DrawIcon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 color);
 
-// Square toolbar button with an icon, brass highlight when active, tooltip on hover.
+// Square toolbar button with an icon, accent rule when active, tooltip on hover.
 bool IconButton(const char* id, Icon icon, bool active, const char* tooltip, float size = 36.0f);

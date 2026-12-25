@@ -37,6 +37,7 @@
 #include <thread>
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_vulkan.h>
+#include "stb_image_write.h"
 
 void StyleWindowFrame(SDL_Window* window);   // app/WinFrame.cpp
 #include <cstdlib>
@@ -48,6 +49,7 @@ static VulkanContext g_vk;
 static ImGui_ImplVulkanH_Window g_window;
 static const uint32_t kMinImageCount = 2;
 static bool g_swapchainRebuild = false;
+static const char* kLayoutFile = "leorix_layout.ini";
 
 static void FrameRender(ImGui_ImplVulkanH_Window* wd, ImDrawData* drawData) {
     VkSemaphore acquired = wd->FrameSemaphores[wd->SemaphoreIndex].ImageAcquiredSemaphore;
@@ -1792,6 +1794,68 @@ static int HeadlessRender(int argc, char** argv, const std::string& in, const st
     return 0;
 }
 
+// Reads the swapchain image just rendered back to the CPU and writes it as a PNG (--screenshot).
+static bool SaveSwapchainPng(ImGui_ImplVulkanH_Window* wd, const std::string& path) {
+    const uint32_t w = (uint32_t)wd->Width, h = (uint32_t)wd->Height;
+    const VkDeviceSize bytes = (VkDeviceSize)w * h * 4;
+    CheckVk(vkQueueWaitIdle(g_vk.queue));
+    VkBufferCreateInfo bi{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
+    bi.size = bytes; bi.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT; bi.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    VkBuffer buf; CheckVk(vkCreateBuffer(g_vk.device, &bi, nullptr, &buf));
+    VkMemoryRequirements req; vkGetBufferMemoryRequirements(g_vk.device, buf, &req);
+    VkPhysicalDeviceMemoryProperties mp; vkGetPhysicalDeviceMemoryProperties(g_vk.physical, &mp);
+    uint32_t type = UINT32_MAX;
+    for (uint32_t i = 0; i < mp.memoryTypeCount; ++i)
+        if ((req.memoryTypeBits & (1u << i)) && (mp.memoryTypes[i].propertyFlags & (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) ==
+            (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) { type = i; break; }
+    if (type == UINT32_MAX) { vkDestroyBuffer(g_vk.device, buf, nullptr); return false; }
+    VkMemoryAllocateInfo ai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+    ai.allocationSize = req.size; ai.memoryTypeIndex = type;
+    VkDeviceMemory mem; CheckVk(vkAllocateMemory(g_vk.device, &ai, nullptr, &mem));
+    CheckVk(vkBindBufferMemory(g_vk.device, buf, mem, 0));
+
+    VkCommandPoolCreateInfo pi{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
+    pi.queueFamilyIndex = g_vk.queueFamily;
+    VkCommandPool pool; CheckVk(vkCreateCommandPool(g_vk.device, &pi, nullptr, &pool));
+    VkCommandBufferAllocateInfo ci{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+    ci.commandPool = pool; ci.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY; ci.commandBufferCount = 1;
+    VkCommandBuffer cmd; CheckVk(vkAllocateCommandBuffers(g_vk.device, &ci, &cmd));
+    VkCommandBufferBeginInfo bg{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+    bg.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    CheckVk(vkBeginCommandBuffer(cmd, &bg));
+    VkImage image = wd->Frames[wd->FrameIndex].Backbuffer;
+    VkImageMemoryBarrier b{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+    b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    b.image = image; b.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    b.oldLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR; b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    b.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT; b.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+    VkBufferImageCopy region{};
+    region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.imageExtent = {w, h, 1};
+    vkCmdCopyImageToBuffer(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, buf, 1, &region);
+    b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL; b.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    b.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT; b.dstAccessMask = 0;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+    CheckVk(vkEndCommandBuffer(cmd));
+    VkSubmitInfo si{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+    si.commandBufferCount = 1; si.pCommandBuffers = &cmd;
+    CheckVk(vkQueueSubmit(g_vk.queue, 1, &si, VK_NULL_HANDLE));
+    CheckVk(vkQueueWaitIdle(g_vk.queue));
+
+    void* mapped = nullptr;
+    CheckVk(vkMapMemory(g_vk.device, mem, 0, VK_WHOLE_SIZE, 0, &mapped));
+    std::vector<unsigned char> px((size_t)bytes);
+    std::memcpy(px.data(), mapped, (size_t)bytes);
+    vkUnmapMemory(g_vk.device, mem);
+    const bool bgra = wd->SurfaceFormat.format == VK_FORMAT_B8G8R8A8_UNORM || wd->SurfaceFormat.format == VK_FORMAT_B8G8R8A8_SRGB;
+    for (size_t i = 0; i < px.size(); i += 4) { if (bgra) std::swap(px[i], px[i + 2]); px[i + 3] = 255; }
+    vkDestroyCommandPool(g_vk.device, pool, nullptr);
+    vkFreeMemory(g_vk.device, mem, nullptr);
+    vkDestroyBuffer(g_vk.device, buf, nullptr);
+    return stbi_write_png(path.c_str(), (int)w, (int)h, 4, px.data(), (int)w * 4) != 0;
+}
+
 int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--selftest") return SelfTest();
     for (int i = 1; i + 2 < argc; ++i) if (std::string(argv[i]) == "--convert") return Convert(argv[i + 1], argv[i + 2]);
@@ -1801,7 +1865,13 @@ int main(int argc, char** argv) {
     float demoSun = -1000.0f, demoExposure = -1.0f; bool demoUV = false;
     std::string demoRender, demoHdri; int demoPreset = -1; int demoSamples = 0;
     std::vector<std::string> demoTextures;
+    std::string shotPath, demoWorkspace; int shotFrames = 24, shotW = 0, shotH = 0; bool demoSplit = false;
     for (int i = 1; i + 1 < argc; ++i) {
+        if (std::string(argv[i]) == "--screenshot") shotPath = argv[i + 1];
+        if (std::string(argv[i]) == "--frames") shotFrames = std::max(2, std::atoi(argv[i + 1]));
+        if (std::string(argv[i]) == "--split") demoSplit = std::atoi(argv[i + 1]) != 0;
+        if (std::string(argv[i]) == "--workspace") demoWorkspace = argv[i + 1];
+        if (std::string(argv[i]) == "--size") std::sscanf(argv[i + 1], "%dx%d", &shotW, &shotH);
         if (std::string(argv[i]) == "--open") demoMesh = argv[i + 1];
         if (std::string(argv[i]) == "--mode") demoMode = std::atoi(argv[i + 1]);
         if (std::string(argv[i]) == "--tex") demoTextures.push_back(argv[i + 1]);   // repeatable
@@ -1820,7 +1890,10 @@ int main(int argc, char** argv) {
     float scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
     if (scale <= 0.0f) scale = 1.0f;
     SDL_WindowFlags flags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    SDL_Window* window = SDL_CreateWindow("Leorix", static_cast<int>(1500 * scale), static_cast<int>(950 * scale), flags);
+    const bool shooting = !shotPath.empty();
+    int winW = shotW > 0 ? shotW : 1500, winH = shotH > 0 ? shotH : 950;
+    SDL_Window* window = SDL_CreateWindow("Leorix", shooting ? static_cast<int>(winW / scale) : static_cast<int>(winW * scale),
+                                          shooting ? static_cast<int>(winH / scale) : static_cast<int>(winH * scale), flags);
     if (!window) return Fail(std::string("SDL_CreateWindow failed: ") + SDL_GetError());
     SDL_SetWindowMinimumSize(window, 900, 600);
 
@@ -1848,7 +1921,7 @@ int main(int argc, char** argv) {
     wd->SurfaceFormat = ImGui_ImplVulkanH_SelectSurfaceFormat(g_vk.physical, surface, formats, 2, VK_COLORSPACE_SRGB_NONLINEAR_KHR);
     VkPresentModeKHR modes[] = { VK_PRESENT_MODE_FIFO_KHR }; // vsync: smooth UI without burning the GPU
     wd->PresentMode = ImGui_ImplVulkanH_SelectPresentMode(g_vk.physical, surface, modes, 1);
-    ImGui_ImplVulkanH_CreateOrResizeWindow(g_vk.instance, g_vk.physical, g_vk.device, wd, g_vk.queueFamily, nullptr, w, h, kMinImageCount, 0);
+    ImGui_ImplVulkanH_CreateOrResizeWindow(g_vk.instance, g_vk.physical, g_vk.device, wd, g_vk.queueFamily, nullptr, w, h, kMinImageCount, shooting ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0);
     SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     SDL_ShowWindow(window);
     StyleWindowFrame(window);
@@ -1857,6 +1930,7 @@ int main(int argc, char** argv) {
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_ViewportsEnable;
+    io.IniFilename = shooting ? nullptr : kLayoutFile;   // screenshots always start from the default layout
     io.ConfigDpiScaleFonts = true;
     io.ConfigDpiScaleViewports = true;
     ApplyLeorixTheme(scale);
@@ -1890,13 +1964,15 @@ int main(int argc, char** argv) {
     if (demoUV) app->ShowUVEditor();
     if (!demoHdri.empty()) app->QueueHdri(demoHdri);
     if (demoPreset >= 0) app->ApplyHdriPreset(demoPreset);
+    if (!demoWorkspace.empty() && !app->SetWorkspaceTabByName(demoWorkspace)) std::printf("unknown workspace %s\n", demoWorkspace.c_str());
+    if (demoSplit) app->ShowSplit();
     if (demoSamples > 0) app->SetRenderSamples(demoSamples);
     if (!demoRender.empty()) app->RenderToFileAndQuit(demoRender);
     if (demoSun > -999.0f) app->SetSunElevation(demoSun);
     if (demoExposure > 0.0f) app->SetExposure(demoExposure);
-    const float clear[4] = { 0x14 / 255.0f, 0x17 / 255.0f, 0x1c / 255.0f, 1.0f }; // --bg #14171c
+    const float clear[4] = { 0x08 / 255.0f, 0x09 / 255.0f, 0x0b / 255.0f, 1.0f };
 
-    bool done = false;
+    bool done = false; int shotCount = 0;
     while (!done && !app->quitRequested) {
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
@@ -1910,7 +1986,7 @@ int main(int argc, char** argv) {
         SDL_GetWindowSizeInPixels(window, &fw, &fh);
         if (fw > 0 && fh > 0 && (g_swapchainRebuild || wd->Width != fw || wd->Height != fh)) {
             ImGui_ImplVulkan_SetMinImageCount(kMinImageCount);
-            ImGui_ImplVulkanH_CreateOrResizeWindow(g_vk.instance, g_vk.physical, g_vk.device, wd, g_vk.queueFamily, nullptr, fw, fh, kMinImageCount, 0);
+            ImGui_ImplVulkanH_CreateOrResizeWindow(g_vk.instance, g_vk.physical, g_vk.device, wd, g_vk.queueFamily, nullptr, fw, fh, kMinImageCount, shooting ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0);
             wd->FrameIndex = 0;
             g_swapchainRebuild = false;
         }
@@ -1925,6 +2001,11 @@ int main(int argc, char** argv) {
         bool minimized = dd->DisplaySize.x <= 0.0f || dd->DisplaySize.y <= 0.0f;
         for (int i = 0; i < 4; ++i) wd->ClearValue.color.float32[i] = clear[i];
         if (!minimized) FrameRender(wd, dd);
+        if (shooting && ++shotCount >= shotFrames && !minimized) {
+            std::printf("[screenshot] %s %s (%dx%d)\n", SaveSwapchainPng(wd, shotPath) ? "saved" : "FAILED", shotPath.c_str(), wd->Width, wd->Height);
+            std::fflush(stdout);
+            done = true;
+        }
         if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
             ImGui::UpdatePlatformWindows();
             ImGui::RenderPlatformWindowsDefault();

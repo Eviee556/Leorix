@@ -2,13 +2,13 @@
 // settings (handle types, cyclic, bevel, taper) and Convert to Mesh. G/R/S run through the shared
 // transform operator, which moves curve elements instead of mesh vertices for a curve object.
 #include "app/App.h"
+#include "app/Theme.h"
 #include "imgui.h"
 #include <algorithm>
 #include <cmath>
 #include <set>
 
 namespace {
-const ImVec4 kBrass(0.82f, 0.63f, 0.31f, 1.0f);
 ImU32 HandleColor(HandleType t) {
     switch (t) {
         case HandleType::Auto: return IM_COL32(230, 210, 80, 230);
@@ -153,7 +153,7 @@ void App::CurveSettingsUI() {
     MeshObject* o = scene.Active();
     if (!o || !o->isCurve) return;
     o->curve.Sync();
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Curve"); ImGui::Separator();
+    SectionHeader("Curve");
     // One undo step per widget drag: remember the state when it starts, push when it ends.
     static CurvePath startCurve; static Mesh startMesh;
     auto track = [&](const char* label, bool changed) {

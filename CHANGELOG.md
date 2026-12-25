@@ -4,6 +4,21 @@ All notable changes to Leorix Native are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-25
+
+### Changed
+- New layout. Tool settings and the active object's properties are on the left, the scene tree, maps and layers on the right, and the timeline and render info along the bottom. The 3D viewport is the large centre area, and the 2D / UV canvas is a tab beside it instead of a permanent split pane. F1, F2 and F3 still work, and View > Split restores the side-by-side view.
+- Workspace tabs (Model, Sculpt, UV, Paint, Rig, Render) in the middle of the menu bar switch between panel and mode presets.
+- The left column of identical icon buttons is now a narrow tool strip with a short text label and shortcut for every 2D tool, in groups separated by rules.
+- New chrome. Square corners and one-pixel white hairline borders throughout, flat title strips with a 2px accent underline on the focused panel, flat tabs with an accent top edge, borderless inputs, 6 px scrollbars, and custom section headers and mode toggles. The status bar is a strip of cells divided by hairlines.
+- The accent is now signal cyan instead of brass, defined once in `app/Theme.h`. The viewport selection outline and edit-mode highlights follow it, and marked sharp edges are magenta so they stay distinct. Axis colours, the weight heatmap and error red are unchanged.
+- The UI font is Bahnschrift, falling back to Segoe UI. The previous font path was written without escaped backslashes and never loaded.
+- Window layout is stored in `leorix_layout.ini`, so layouts saved by earlier versions are not reused.
+- README screenshots show the new interface.
+
+### Added
+- `--screenshot out.png` with `--frames`, `--size`, `--workspace` and `--split`: draws the UI for a few frames, saves the window as a PNG and exits.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
@@ -112,6 +127,7 @@ All notable changes to Leorix Native are listed here. The format follows
 ### Changed
 - TransformOp and New Project state moved out of `App`.
 
+[0.7.0]: https://github.com/Eviee556/Leorix/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Eviee556/Leorix/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Eviee556/Leorix/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Eviee556/Leorix/releases/tag/v0.4.0

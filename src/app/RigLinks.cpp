@@ -1,13 +1,13 @@
 // Armature panel section for meshes deformed by another object's bones and for control rigs, plus
 // the viewport drawing and picking of control widgets. The logic lives in anim/ArmatureLink.
 #include "app/App.h"
+#include "app/Theme.h"
 #include "anim/ArmatureLink.h"
 #include "imgui.h"
 #include <algorithm>
 #include <cmath>
 
 namespace {
-const ImVec4 kBrass(0.82f, 0.63f, 0.31f, 1.0f);
 struct LinkState { MeshObject* obj; Armature arm; uint32_t link; };
 float SegmentDistance(ImVec2 p, ImVec2 a, ImVec2 b) {
     float dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;

@@ -1,13 +1,13 @@
 // Physics panel: the active object's rigid body and cloth settings, and baking the simulation for
 // the whole scene. The solver lives in physics/Physics.*; this only edits settings and records undo.
 #include "app/App.h"
+#include "app/Theme.h"
 #include "imgui.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
 namespace {
-const ImVec4 kBrass(0.82f, 0.63f, 0.31f, 1.0f);
 
 // Every object's physics and transform (plus the mesh of cloth objects, which a cloth bake moves),
 // so a bake, a free or a settings edit undoes as one step.
@@ -114,7 +114,7 @@ void App::PhysicsPanel() {
                 ImGui::TextDisabled("Baked: frames %d - %d", rb.cacheStart, rb.cacheStart + (int)rb.cache.size() - 1);
         }
 
-        ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Cloth"); ImGui::Separator();
+        SectionHeader("Cloth");
         Cloth& cl = o->cloth;
         bool ce = cl.enabled;
         if (ImGui::Checkbox("Cloth", &ce)) { PhysSnap b = Settings(o); cl.enabled = ce; record(ce ? "Add Cloth" : "Remove Cloth", std::move(b)); }
@@ -153,7 +153,7 @@ void App::PhysicsPanel() {
         }
     }
 
-    ImGui::Spacing(); ImGui::TextColored(kBrass, "SIMULATION (whole scene)"); ImGui::Separator();
+    SectionHeader("Simulation (whole scene)");
     ImGui::DragIntRange2("Frames", &physics.frameStart, &physics.frameEnd, 1, 1, kMaxBakeFrames);
     physics.frameEnd = std::max(physics.frameEnd, physics.frameStart);
     ImGui::DragFloat3("Gravity", &physics.gravity.x, 0.05f, -100, 100, "%.2f");

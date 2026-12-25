@@ -1,4 +1,5 @@
 #include "app/App.h"
+#include "app/Theme.h"
 #include "tools/Snap.h"
 #include "app/Icons.h"
 #include "imgui.h"
@@ -7,15 +8,14 @@
 #include <algorithm>
 #include <cstdio>
 
-static const char* kToolbar = "Tools", *kCanvas = "2D / UV Canvas", *kViewport = "3D Viewport";
+static const char* kToolbar = "Tools", *kCanvas = "Canvas", *kViewport = "Viewport";
 static const char* kToolOptions = "Tool Options", *kColor = "Color", *kLayers = "Layers", *kRender = "Render";
-static const char* kRenderSettings = "Render Settings", *kTool3D = "3D Tool Settings";
+static const char* kRenderSettings = "Render Settings", *kTool3D = "Tool Settings";
 static const char* kHierarchy = "Hierarchy", *kMaterial = "Material", *kWorld = "Environment";
 static const char* kCamera = "Camera", *kArmature = "Armature", *kTimeline = "Timeline";
 static const char* kPhysics = "Physics";
 static const char* kMaps = "Maps", *kUV = "UV Editor", *kModifiers = "Modifiers";
 static const char* kRayTracing = "Ray Tracing", *kMultires = "Multiresolution";
-static const ImVec4 kBrass(0.82f, 0.63f, 0.31f, 1.0f);
 
 const ToolDef2D kTools2D[] = {
     {Icon::Move2D, "Move", 'V', false}, {Icon::RectSelect, "Rectangle Select", 'M', false},
@@ -62,7 +62,7 @@ App::App(VulkanContext& v, SDL_Window* w) : vk(v), window(w) {
     backends = DetectBackends(vk.gpu);
     paint.New(canvasW, canvasH, MapKind::Albedo, 0xFFFFFFFFu);
     resetLayout = true;
-    if (FILE* f = std::fopen("imgui.ini", "rb")) { std::fclose(f); resetLayout = false; }
+    if (FILE* f = std::fopen("leorix_layout.ini", "rb")) { std::fclose(f); resetLayout = false; }
 }
 
 App::~App() {
@@ -108,6 +108,7 @@ void App::Frame() {
 
     ImGuiID dock = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
     if (resetLayout) { BuildDefaultLayout(dock); resetLayout = false; }
+    if (focusFrames > 0 && --focusFrames == 0) ImGui::SetWindowFocus(centerFront2D && showCanvas2D ? kCanvas : kViewport);
 
     if (!showCanvas2D) canvas2DHovered = false;
     if (showToolbar)        ToolbarPanel();
@@ -219,6 +220,7 @@ void App::Frame() {
     if (showAbout)          AboutWindow();
     AddPrimitiveMenu();
     NewProjectModal();
+    DrawDockChrome();
 }
 
 // ---------------------------------------------------------------- layout & workspaces
@@ -228,49 +230,58 @@ void App::BuildDefaultLayout(unsigned dockspaceId) {
     ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
     ImGui::DockBuilderSetNodeSize(dockspaceId, vp->WorkSize);
 
-    bool renderWs = workspace == Workspace::Render3D;
-    ImGuiID center = dockspaceId, left = 0;
-    if (showToolbar) left = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, 64.0f / std::max(vp->WorkSize.x, 400.0f), nullptr, &center);
-    ImGuiID right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, renderWs ? 0.27f : 0.25f, nullptr, &center);
-    // Three stacked nodes on the right: Hierarchy (outliner) on top, tool settings in the
-    // middle, layers/render at the bottom. Hierarchy gets its own node so it never shares a
-    // tab bar with the Render panel.
-    ImGuiID rightTop = ImGui::DockBuilderSplitNode(right, ImGuiDir_Up, 0.28f, nullptr, &right);
-    ImGuiID rightBottom = ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, renderWs ? 0.30f : 0.45f, nullptr, &right);
+    // Properties on the left, the scene on the right, a timeline / render strip along the bottom
+    // and the work surface in the middle. 2D canvas and 3D viewport are tabs of the same node.
+    const bool renderWs = workspace == Workspace::Render3D;
+    const float W = std::max(vp->WorkSize.x, 900.0f), scale = ImGui::GetStyle().FontScaleDpi;
+    const float stripPx = 116.0f * scale, leftPx = (renderWs ? 344.0f : 324.0f) * scale, rightPx = 272.0f * scale;
+    ImGuiID center = dockspaceId, strip = 0;
+    if (showToolbar) strip = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, stripPx / W, nullptr, &center);
+    const float rest = W - (showToolbar ? stripPx : 0.0f);
+    ImGuiID left = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, leftPx / rest, nullptr, &center);
+    ImGuiID right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, rightPx / (rest - leftPx), nullptr, &center);
+    ImGuiID leftBottom = ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.50f, nullptr, &left);   // `left` keeps the top half
+    ImGuiID rightBottom = ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, 0.30f, nullptr, &right);
+    ImGuiID rightMid = ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, 0.45f, nullptr, &right);   // `right` keeps the scene tree on top
+    ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.24f, nullptr, &center);
 
-    // The remaining `center` is the central node; only split it when both workspaces show,
-    // otherwise the hidden one would leave an empty area.
-    if (showCanvas2D && showViewport3D) {
+    if (showCanvas2D && showViewport3D && splitCenter) {
         ImGuiID viewportNode = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.55f, nullptr, &center);
         ImGui::DockBuilderDockWindow(kCanvas, center);
         ImGui::DockBuilderDockWindow(kViewport, viewportNode);
+    } else if (centerFront2D) {   // the last window docked is the selected tab
+        ImGui::DockBuilderDockWindow(kViewport, center);
+        ImGui::DockBuilderDockWindow(kCanvas, center);
     } else {
-        ImGui::DockBuilderDockWindow(showViewport3D ? kViewport : kCanvas, center);
+        ImGui::DockBuilderDockWindow(kCanvas, center);
+        ImGui::DockBuilderDockWindow(kViewport, center);
     }
-    // timeline along the bottom of the central area, like every DCC
-    ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, 0.26f, nullptr, &center);
+    if (strip) ImGui::DockBuilderDockWindow(kToolbar, strip);
     ImGui::DockBuilderDockWindow(kTimeline, bottom);
-    if (left) ImGui::DockBuilderDockWindow(kToolbar, left);
-    ImGui::DockBuilderDockWindow(kRenderSettings, right);
-    ImGui::DockBuilderDockWindow(kColor, right);
-    ImGui::DockBuilderDockWindow(kToolOptions, right);
-    ImGui::DockBuilderDockWindow(kMultires, right);
-    ImGui::DockBuilderDockWindow(kRayTracing, right);
-    ImGui::DockBuilderDockWindow(kModifiers, right);
-    ImGui::DockBuilderDockWindow(kArmature, right);
-    ImGui::DockBuilderDockWindow(kPhysics, right);
-    ImGui::DockBuilderDockWindow(kCamera, right);
-    ImGui::DockBuilderDockWindow(kWorld, right);
-    ImGui::DockBuilderDockWindow(kMaterial, right);
-    ImGui::DockBuilderDockWindow(kTool3D, right);          // docked last = selected tab
-    ImGui::DockBuilderDockWindow(kUV, rightTop);
-    ImGui::DockBuilderDockWindow(kMaps, rightTop);
-    ImGui::DockBuilderDockWindow(kHierarchy, rightTop);
+    ImGui::DockBuilderDockWindow(kRender, bottom);
+    // top-left: what the active tool or brush does
+    ImGui::DockBuilderDockWindow(kRenderSettings, left);
+    ImGui::DockBuilderDockWindow(kColor, left);
+    ImGui::DockBuilderDockWindow(kToolOptions, left);
+    ImGui::DockBuilderDockWindow(kTool3D, left);
+    // bottom-left: the active object's properties
+    ImGui::DockBuilderDockWindow(kMultires, leftBottom);
+    ImGui::DockBuilderDockWindow(kRayTracing, leftBottom);
+    ImGui::DockBuilderDockWindow(kModifiers, leftBottom);
+    ImGui::DockBuilderDockWindow(kPhysics, leftBottom);
+    ImGui::DockBuilderDockWindow(kCamera, leftBottom);
+    ImGui::DockBuilderDockWindow(kWorld, leftBottom);
+    if (workspace == Workspace::Animation3D) { ImGui::DockBuilderDockWindow(kMaterial, leftBottom); ImGui::DockBuilderDockWindow(kArmature, leftBottom); }
+    else { ImGui::DockBuilderDockWindow(kArmature, leftBottom); ImGui::DockBuilderDockWindow(kMaterial, leftBottom); }
+    // right: scene and maps over layers
+    ImGui::DockBuilderDockWindow(kHierarchy, right);
+    ImGui::DockBuilderDockWindow(kUV, rightMid);
+    ImGui::DockBuilderDockWindow(kMaps, rightMid);
     ImGui::DockBuilderDockWindow(kLayers, rightBottom);
-    ImGui::DockBuilderDockWindow(kRender, rightBottom);
     ImGui::DockBuilderFinish(dockspaceId);
-    if (left)
-        if (ImGuiDockNode* n = ImGui::DockBuilderGetNode(left)) n->LocalFlags |= ImGuiDockNodeFlags_NoTabBar;
+    if (strip)
+        if (ImGuiDockNode* n = ImGui::DockBuilderGetNode(strip)) n->LocalFlags |= ImGuiDockNodeFlags_NoTabBar;
+    focusFrames = 3;   // give the work surface keyboard focus once the windows exist
 }
 
 // Panel sets follow Electron Leorix's setWorkspacePanels() for each startup mode.
@@ -307,11 +318,49 @@ void App::ApplyWorkspace(Workspace ws) {
     resetLayout = true;
 }
 
+// The six tabs in the menu bar. Each one is a preset of panels, a 3D mode and the front centre tab.
+void App::SetWorkspaceTab(int tab) {
+    wsTab = tab = std::clamp(tab, 0, 5);
+    showNewProject = false;
+    centerFront2D = false;
+    switch (tab) {
+        case 0: ApplyWorkspace(Workspace::Design3D); showUV = false; showModifiers = true; break;
+        case 1: ApplyWorkspace(Workspace::Creation3D); showMultires = true; break;
+        case 2:
+            ApplyWorkspace(Workspace::Design3D); showMaps = true; showUV = true; SetMode3D(Mode3D::Edit);
+            centerFront2D = true; RebuildUVLayout(); break;
+        case 3:
+            ApplyWorkspace(Workspace::Creation3D); showMaps = true; showMaterial = true;
+            if (shading == ShadingMode::Solid) { shading = ShadingMode::Material; shadingChosen = true; }
+            for (int i = 0; i < kSculptBrushCount; ++i) if (kSculptBrushes[i].icon == Icon::SculptPaint) { sculpt.brush = i; break; }
+            break;
+        case 4: ApplyWorkspace(Workspace::Animation3D); break;
+        case 5: ApplyWorkspace(Workspace::Render3D); break;
+    }
+    wsTab = tab;
+}
+
+bool App::SetWorkspaceTabByName(const std::string& name) {
+    static const char* names[] = {"model", "sculpt", "uv", "paint", "rig", "render"};
+    for (int i = 0; i < 6; ++i) if (name == names[i]) { SetWorkspaceTab(i); return true; }
+    if (name == "weight") { wsTab = 4; showArmature = true; SetMode3D(Mode3D::Weight); return true; }
+    return false;
+}
+
 // ---------------------------------------------------------------- menus & shortcuts
 void App::MenuBar() {
-    if (!ImGui::BeginMainMenuBar()) return;
-    ImGui::TextColored(kBrass, "LEORIX");
-    ImGui::Dummy(ImVec2(6, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 7));
+    const bool open = ImGui::BeginMainMenuBar();
+    ImGui::PopStyleVar();
+    if (!open) return;
+    {   // wordmark: accent square, then the name
+        ImVec2 p = ImGui::GetCursorScreenPos();
+        float h = ImGui::GetTextLineHeight();
+        ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(p.x, p.y + h * 0.5f - 4), ImVec2(p.x + 8, p.y + h * 0.5f + 4), AccentU32(255));
+        ImGui::Dummy(ImVec2(14, h)); ImGui::SameLine(0, 0);
+        ImGui::TextUnformatted("Leorix");
+        ImGui::Dummy(ImVec2(10, 0)); ImGui::SameLine(0, 0);
+    }
     if (ImGui::BeginMenu("File")) {
         if (ImGui::MenuItem("New Project...", "Ctrl+N")) showNewProject = true;
         if (ImGui::MenuItem("Open Project...", "Ctrl+O")) RequestProjectOpen();
@@ -362,9 +411,10 @@ void App::MenuBar() {
         ImGui::MenuItem("Leorix Scripting", nullptr, &showScripting);
         ImGui::MenuItem("Visual Scripting (blocks)", nullptr, &showVisualScripting);
         ImGui::Separator();
-        if (ImGui::MenuItem("Show Both Workspaces", "F1")) { showCanvas2D = showViewport3D = true; resetLayout = true; }
-        if (ImGui::MenuItem("Focus 2D Canvas", "F2"))      { showCanvas2D = true; showViewport3D = false; resetLayout = true; }
-        if (ImGui::MenuItem("Focus 3D Viewport", "F3"))    { showViewport3D = true; showCanvas2D = false; resetLayout = true; }
+        if (ImGui::MenuItem("Show Both Workspaces (tabs)", "F1")) { showCanvas2D = showViewport3D = true; splitCenter = false; resetLayout = true; }
+        if (ImGui::MenuItem("Split 2D Canvas beside 3D Viewport")) { showCanvas2D = showViewport3D = true; splitCenter = true; resetLayout = true; }
+        if (ImGui::MenuItem("Focus 2D Canvas", "F2"))      { showCanvas2D = true; showViewport3D = false; centerFront2D = true; resetLayout = true; }
+        if (ImGui::MenuItem("Focus 3D Viewport", "F3"))    { showViewport3D = true; showCanvas2D = false; centerFront2D = false; resetLayout = true; }
         ImGui::Separator();
         if (ImGui::MenuItem("Reset Window Layout")) ApplyWorkspace(workspace);
         ImGui::EndMenu();
@@ -444,15 +494,41 @@ void App::MenuBar() {
         if (ImGui::MenuItem("About Leorix")) showAbout = true;
         ImGui::EndMenu();
     }
+    {   // workspace tabs, centred in the bar
+        static const char* names[] = {"Model", "Sculpt", "UV", "Paint", "Rig", "Render"};
+        const float padX = 16.0f * ImGui::GetStyle().FontScaleDpi;
+        float widths[6], total = 0.0f;
+        for (int i = 0; i < 6; ++i) { widths[i] = ImGui::CalcTextSize(names[i]).x + padX * 2.0f; total += widths[i]; }
+        ImVec2 wp = ImGui::GetWindowPos();
+        float x = std::max(wp.x + (ImGui::GetWindowWidth() - total) * 0.5f, ImGui::GetCursorScreenPos().x + padX);
+        float barH = ImGui::GetWindowHeight();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        for (int i = 0; i < 6; ++i) {
+            ImGui::SetCursorScreenPos(ImVec2(x, wp.y));
+            ImGui::PushID(i);
+            bool clicked = ImGui::InvisibleButton("##ws", ImVec2(widths[i], barH));
+            ImGui::PopID();
+            bool on = wsTab == i, hot = ImGui::IsItemHovered();
+            ImVec2 a(x, wp.y), b(x + widths[i], wp.y + barH);
+            if (on) dl->AddRectFilled(a, b, AccentU32(26));
+            else if (hot) dl->AddRectFilled(a, b, IM_COL32(255, 255, 255, 12));
+            if (on) dl->AddRectFilled(ImVec2(a.x, b.y - 2), b, AccentU32(255));
+            ImVec2 ts = ImGui::CalcTextSize(names[i]);
+            dl->AddText(ImVec2(a.x + (widths[i] - ts.x) * 0.5f, a.y + (barH - ts.y) * 0.5f),
+                        on ? AccentU32(255) : ImGui::GetColorU32(hot ? kTextPrimary : kTextSecondary), names[i]);
+            if (clicked) SetWorkspaceTab(i);
+            x += widths[i];
+        }
+    }
     ImGui::EndMainMenuBar();
 }
 
 void App::HandleShortcuts() {
     ImGuiIO& io = ImGui::GetIO();
     if (showNewProject) return;
-    if (ImGui::IsKeyPressed(ImGuiKey_F1)) { showCanvas2D = showViewport3D = true; resetLayout = true; }
-    if (ImGui::IsKeyPressed(ImGuiKey_F2)) { showCanvas2D = true; showViewport3D = false; resetLayout = true; }
-    if (ImGui::IsKeyPressed(ImGuiKey_F3)) { showViewport3D = true; showCanvas2D = false; resetLayout = true; }
+    if (ImGui::IsKeyPressed(ImGuiKey_F1)) { showCanvas2D = showViewport3D = true; splitCenter = false; resetLayout = true; }
+    if (ImGui::IsKeyPressed(ImGuiKey_F2)) { showCanvas2D = true; showViewport3D = false; centerFront2D = true; resetLayout = true; }
+    if (ImGui::IsKeyPressed(ImGuiKey_F3)) { showViewport3D = true; showCanvas2D = false; centerFront2D = false; resetLayout = true; }
     if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) { StartRender(); return; }
     if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false)) {
         if (io.KeyShift) { undoStack.Redo(); ShowStatus("Redo"); }
@@ -469,47 +545,108 @@ void App::HandleShortcuts() {
 }
 
 void App::StatusBar() {
-    ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar;
-    if (ImGui::BeginViewportSideBar("##status", ImGui::GetMainViewport(), ImGuiDir_Down, ImGui::GetFrameHeight(), flags)) {
-        if (ImGui::BeginMenuBar()) {
-            ImGui::TextDisabled("%s", WorkspaceName(workspace)); ImGui::Separator();
-            if (workspace == Workspace::Render3D) ImGui::TextDisabled("Output %d x %d", render.width, render.height);
-            else ImGui::TextDisabled("%d x %d", canvasW, canvasH);
-            ImGui::Separator();
-            if (showViewport3D) { ImGui::TextDisabled("%s Mode", Mode3DName(mode3D)); ImGui::Separator(); }
-            ImGui::TextDisabled("%s  |  %s", vk.gpu.name.c_str(), vk.gpu.HardwareRayTracing() ? "HW ray tracing" : "no HW ray tracing");
-            ImGui::Separator();
-            ImGui::TextDisabled("%.0f fps", ImGui::GetIO().Framerate);
-            if (xform.active) {
-                static const char* names[] = {"MOVE", "ROTATE", "SCALE"};
-                const char* ax = xform.axis == 0 ? " X" : xform.axis == 1 ? " Y" : xform.axis == 2 ? " Z" : "";
-                ImGui::Separator();
-                ImGui::TextColored(kBrass, "%s%s", names[xform.mode], ax);
-            }
-            if (!statusMessage.empty() && ImGui::GetTime() < statusUntil) { ImGui::Separator(); ImGui::TextColored(kBrass, "%s", statusMessage.c_str()); }
-            ImGui::EndMenuBar();
+    // Segmented strip: each cell is a muted key and a primary value, cells divided by hairlines.
+    const float h = ImGui::GetFrameHeight() + 2.0f;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.031f, 0.035f, 0.043f, 1.0f));
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings;
+    if (ImGui::BeginViewportSideBar("##status", ImGui::GetMainViewport(), ImGuiDir_Down, h, flags)) {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ImVec2 wp = ImGui::GetWindowPos();
+        const float W = ImGui::GetWindowWidth(), pad = 12.0f * ImGui::GetStyle().FontScaleDpi;
+        const float ty = wp.y + (h - ImGui::GetTextLineHeight()) * 0.5f;
+        const ImU32 keyCol = ImGui::GetColorU32(kTextMuted), valCol = ImGui::GetColorU32(kTextPrimary);
+        dl->AddLine(ImVec2(wp.x, wp.y + 0.5f), ImVec2(wp.x + W, wp.y + 0.5f), IM_COL32(255, 255, 255, 36));
+        float x = wp.x;
+        auto cell = [&](const char* key, const char* value) {
+            float kw = key[0] ? ImGui::CalcTextSize(key).x + 6.0f : 0.0f;
+            float vw = ImGui::CalcTextSize(value).x;
+            if (key[0]) dl->AddText(ImVec2(x + pad, ty), keyCol, key);
+            dl->AddText(ImVec2(x + pad + kw, ty), valCol, value);
+            x += pad * 2 + kw + vw;
+            dl->AddLine(ImVec2(x, wp.y + 4), ImVec2(x, wp.y + h - 4), IM_COL32(255, 255, 255, 36));
+        };
+        char buf[160];
+        cell("", WorkspaceName(workspace));
+        if (workspace == Workspace::Render3D) std::snprintf(buf, sizeof(buf), "%d x %d", render.width, render.height);
+        else std::snprintf(buf, sizeof(buf), "%d x %d", canvasW, canvasH);
+        cell(workspace == Workspace::Render3D ? "Output" : "Canvas", buf);
+        if (showViewport3D) cell("Mode", Mode3DName(mode3D));
+        cell("GPU", vk.gpu.name.c_str());
+        cell("RT", vk.gpu.HardwareRayTracing() ? "hardware" : "software");
+        std::snprintf(buf, sizeof(buf), "%4.0f", ImGui::GetIO().Framerate);
+        cell("FPS", buf);
+        // right side: the running transform and the latest message, in the accent
+        float rx = wp.x + W - pad;
+        if (!statusMessage.empty() && ImGui::GetTime() < statusUntil) {
+            rx -= ImGui::CalcTextSize(statusMessage.c_str()).x;
+            dl->AddText(ImVec2(rx, ty), AccentU32(255), statusMessage.c_str());
+            rx -= pad * 2;
+        }
+        if (xform.active) {
+            static const char* names[] = {"MOVE", "ROTATE", "SCALE"};
+            const char* ax = xform.axis == 0 ? " X" : xform.axis == 1 ? " Y" : xform.axis == 2 ? " Z" : "";
+            std::snprintf(buf, sizeof(buf), "%s%s", names[xform.mode], ax);
+            rx -= ImGui::CalcTextSize(buf).x;
+            dl->AddText(ImVec2(rx, ty), AccentU32(255), buf);
         }
     }
     ImGui::End();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar();
 }
 
 // ---------------------------------------------------------------- 2D panels
+// Short labels for the tool strip, parallel to kTools2D; the long names stay in the tooltips.
+static const char* const kToolShort[] = {
+    "Move", "Rect", "Ellipse", "Lasso", "Mask", "", "Brush", "Pencil", "Eraser", "Fill", "Pick", "",
+    "Line", "Box", "Oval", "Pen", "Text", "Bubble", "", "Pan", "Zoom",
+};
+
 void App::ToolbarPanel() {
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6, 8));
-    ImGui::Begin(kToolbar, &showToolbar, ImGuiWindowFlags_NoTitleBar);
-    ImGui::PopStyleVar();
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 6));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+    ImGui::Begin(kToolbar, &showToolbar, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar);
+    ImGui::PopStyleVar(2);
     ImGuiIO& io = ImGui::GetIO();
+    static const char* groups[] = {"Select", "Paint", "Shape", "View"};
+    int group = 0;
+    const float rowH = std::round(24.0f * ImGui::GetStyle().FontScaleDpi), w = ImGui::GetContentRegionAvail().x;
+    auto groupTitle = [&](const char* t) {
+        ImVec2 p = ImGui::GetCursorScreenPos();
+        float th = ImGui::GetTextLineHeight();
+        ImGui::Dummy(ImVec2(w, th + 10));
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddText(ImVec2(p.x + 12, p.y + 6), ImGui::GetColorU32(kTextMuted), t);
+        float tx = p.x + 12 + ImGui::CalcTextSize(t).x + 6;
+        dl->AddLine(ImVec2(tx, p.y + 6 + th * 0.5f), ImVec2(p.x + w, p.y + 6 + th * 0.5f), IM_COL32(255, 255, 255, 36));
+    };
+    groupTitle(groups[group]);
     for (int i = 0; i < kTools2DCount; ++i) {
         const auto& t = kTools2D[i];
-        if (!t.name) { ImGui::Separator(); continue; }
+        if (!t.name) { if (group + 1 < 4) groupTitle(groups[++group]); continue; }
         if (t.comicOnly && !comicMode) continue;
         char tip[96];
         if (t.key) std::snprintf(tip, sizeof(tip), "%s (%c)", t.name, t.key); else std::snprintf(tip, sizeof(tip), "%s", t.name);
         ImGui::PushID(i);
-        if (IconButton("##t", t.icon, tool2D == i, tip, 38.0f)) tool2D = i;
+        ImVec2 p = ImGui::GetCursorScreenPos();
+        if (ImGui::InvisibleButton("##t", ImVec2(w, rowH))) tool2D = i;
+        bool hot = ImGui::IsItemHovered(), on = tool2D == i;
         ImGui::PopID();
-        // 2D shortcuts only when the 3D viewport isn't using the keyboard
-        // Only fire when the pointer is actually over the 2D canvas: otherwise keys like G, S and R
+        if (hot) ImGui::SetItemTooltip("%s", tip);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ImVec2 q(p.x + w, p.y + rowH);
+        if (on) dl->AddRectFilled(p, q, AccentU32(30));
+        else if (hot) dl->AddRectFilled(p, q, IM_COL32(255, 255, 255, 14));
+        if (on) dl->AddRectFilled(p, ImVec2(p.x + 2, q.y), AccentU32(255));
+        ImU32 col = on ? AccentU32(255) : ImGui::GetColorU32(hot ? kTextPrimary : kTextSecondary);
+        DrawIcon(dl, t.icon, ImVec2(p.x + 17, p.y + rowH * 0.5f), 14, col);
+        dl->AddText(ImVec2(p.x + 32, p.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f), col, kToolShort[i]);
+        if (t.key) {
+            char k[2] = {t.key, 0};
+            dl->AddText(ImVec2(q.x - 14, p.y + (rowH - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(kTextMuted), k);
+        }
+        // 2D shortcuts only fire with the pointer over the 2D canvas: otherwise keys like G, S and R
         // pressed over the 3D viewport would switch 2D tools instead of running move/scale/rotate.
         if (t.key && !io.WantTextInput && !io.KeyCtrl && !io.KeyAlt && !showNewProject &&
             canvas2DHovered && !viewport.hovered && !xform.active &&
@@ -548,9 +685,9 @@ void App::Canvas2DPanel() {
                 // readable minimum and add a crosshair whenever the ring is too small to aim with.
                 float trueR = brushSize * 0.5f * canvasZoom;
                 float r = std::max(trueR, 5.0f);
-                fg->AddCircle(m, r, IM_COL32(230, 180, 90, 220), 48, 1.4f);
+                fg->AddCircle(m, r, AccentU32(220), 48, 1.4f);
                 if (brushHardness < 99 && (t.icon == Icon::Brush || t.icon == Icon::Eraser) && trueR >= 8.0f)
-                    fg->AddCircle(m, r * std::clamp(brushHardness / 100.0f, 0.05f, 1.0f), IM_COL32(230, 180, 90, 90), 48, 1.0f);
+                    fg->AddCircle(m, r * std::clamp(brushHardness / 100.0f, 0.05f, 1.0f), AccentU32(90), 48, 1.0f);
                 if (trueR < 10.0f) { // crosshair for precise aiming at small sizes
                     fg->AddLine(ImVec2(m.x - r - 6, m.y), ImVec2(m.x - r - 1, m.y), IM_COL32(235, 235, 235, 200), 1.2f);
                     fg->AddLine(ImVec2(m.x + r + 1, m.y), ImVec2(m.x + r + 6, m.y), IM_COL32(235, 235, 235, 200), 1.2f);
@@ -571,11 +708,11 @@ void App::Canvas2DPanel() {
     ImVec2 p1(p0.x + avail.x, p0.y + avail.y);
     dl->PushClipRect(p0, p1, true);
     const float cell = 22.0f; // checkerboard, Leorix --check-a / --check-b
-    dl->AddRectFilled(p0, p1, IM_COL32(38, 42, 52, 255));
+    dl->AddRectFilled(p0, p1, IM_COL32(14, 15, 18, 255));
     for (float y = p0.y; y < p1.y; y += cell)
         for (float x = p0.x; x < p1.x; x += cell)
             if ((static_cast<int>((x - p0.x) / cell) + static_cast<int>((y - p0.y) / cell)) % 2 == 0)
-                dl->AddRectFilled(ImVec2(x, y), ImVec2(x + cell, y + cell), IM_COL32(32, 35, 43, 255));
+                dl->AddRectFilled(ImVec2(x, y), ImVec2(x + cell, y + cell), IM_COL32(18, 19, 23, 255));
 
     ImVec2 c((p0.x + p1.x) * 0.5f, (p0.y + p1.y) * 0.5f);
     float hw = canvasW * canvasZoom * 0.5f, hh = canvasH * canvasZoom * 0.5f;
@@ -590,7 +727,7 @@ void App::Canvas2DPanel() {
     } else if (canvasBackground) {
         dl->AddRectFilled(a, b, canvasBackground);
     }
-    dl->AddRect(a, b, IM_COL32(139, 146, 163, 120));
+    dl->AddRect(a, b, IM_COL32(255, 255, 255, 60));
     if (showUV) DrawUVOverlay(a, b);
     // UV editing takes the mouse instead of the brush while it is switched on.
     const bool uvEditing = showUV && uvEditMode && UVCanvasEdit(a, b);
@@ -615,8 +752,8 @@ void App::Canvas2DPanel() {
         char label[256];
         std::snprintf(label, sizeof(label), "Sculpt brush: %s  (%d x %d)", brushImage.name.c_str(), brushImage.width, brushImage.height);
         ImVec2 ts = ImGui::CalcTextSize(label);
-        dl->AddRectFilled(ImVec2(p0.x + 8, p0.y + 8), ImVec2(p0.x + ts.x + 20, p0.y + ts.y + 16), IM_COL32(15, 18, 22, 210), 4.0f);
-        dl->AddText(ImVec2(p0.x + 14, p0.y + 12), ImGui::GetColorU32(kBrass), label);
+        dl->AddRectFilled(ImVec2(p0.x + 8, p0.y + 8), ImVec2(p0.x + ts.x + 20, p0.y + ts.y + 16), IM_COL32(8, 9, 11, 220));
+        dl->AddText(ImVec2(p0.x + 14, p0.y + 12), ImGui::GetColorU32(kAccent), label);
     }
 
     char note[160];
@@ -624,7 +761,7 @@ void App::Canvas2DPanel() {
     std::snprintf(note, sizeof(note), "%s  |  %s  |  Ctrl+Wheel to zoom",
                   nm ? nm->name.c_str() : "No map",
                   nm && nm->Active() ? nm->Active()->name.c_str() : "No layer");
-    dl->AddText(ImVec2(p0.x + 10, p1.y - ImGui::GetTextLineHeight() - 8), IM_COL32(139, 146, 163, 255), note);
+    dl->AddText(ImVec2(p0.x + 10, p1.y - ImGui::GetTextLineHeight() - 8), ImGui::GetColorU32(kTextMuted), note);
     dl->PopClipRect();
     ImGui::End();
 }
@@ -632,9 +769,9 @@ void App::Canvas2DPanel() {
 void App::ToolOptionsPanel() {
     if (ImGui::Begin(kToolOptions, &showToolOptions)) {
         const auto& t = kTools2D[tool2D];
-        DrawIcon(ImGui::GetWindowDrawList(), t.icon, ImVec2(ImGui::GetCursorScreenPos().x + 9, ImGui::GetCursorScreenPos().y + 9), 18, ImGui::GetColorU32(kBrass));
+        DrawIcon(ImGui::GetWindowDrawList(), t.icon, ImVec2(ImGui::GetCursorScreenPos().x + 9, ImGui::GetCursorScreenPos().y + 9), 18, ImGui::GetColorU32(kAccent));
         ImGui::Dummy(ImVec2(20, 18)); ImGui::SameLine();
-        ImGui::TextColored(kBrass, "%s", t.name ? t.name : "");
+        ImGui::TextColored(kAccent, "%s", t.name ? t.name : "");
         ImGui::SliderFloat("Size", &brushSize, 1, 300, "%.0f px");
         ImGui::SliderFloat("Opacity", &brushOpacity, 1, 100, "%.0f%%");
         ImGui::SliderFloat("Hardness", &brushHardness, 0, 100, "%.0f%%");
@@ -663,7 +800,7 @@ void App::LayersPanel() {
     MapDoc* m = paint.Active();
     if (!m) { ImGui::TextDisabled("No map. Add one in the Maps panel."); ImGui::End(); return; }
 
-    ImGui::TextColored(kBrass, "%s", m->name.c_str());
+    ImGui::TextColored(kAccent, "%s", m->name.c_str());
     ImGui::TextDisabled("%s", MapKindHint(m->kind));
     ImGui::Separator();
 
@@ -727,14 +864,14 @@ void App::RenderPanel() {
     ImGui::TextColored(vk.gpu.HardwareRayTracing() ? ok : no, vk.gpu.HardwareRayTracing() ? "Yes" : "No");
     ImGui::Text("Ray query:"); ImGui::SameLine();
     ImGui::TextColored(vk.gpu.rayQuery ? ok : no, vk.gpu.rayQuery ? "Yes" : "No");
-    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Render backends"); ImGui::Separator();
+    SectionHeader("Render backends");
     for (const auto& b : backends) {
         ImGui::TextColored(b.runtimeFound ? ok : no, b.runtimeFound ? "[ok]" : "[--]");
         ImGui::SameLine(); ImGui::Text("%s", b.name.c_str());
         ImGui::TextWrapped("      %s", b.detail.c_str());
     }
     if (vk.allGpus.size() > 1) {
-        ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "All GPUs"); ImGui::Separator();
+        SectionHeader("All GPUs");
         for (const auto& g : vk.allGpus)
             ImGui::BulletText("%s (%s)%s", g.name.c_str(), g.type.c_str(), g.name == vk.gpu.name ? "  <- in use" : "");
     }
@@ -744,7 +881,7 @@ void App::RenderPanel() {
 void App::AboutWindow() {
     ImGui::SetNextWindowSize(ImVec2(420, 0), ImGuiCond_Appearing);
     if (ImGui::Begin("About Leorix", &showAbout, ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse)) {
-        ImGui::TextColored(kBrass, "Leorix Native");
+        ImGui::TextColored(kAccent, "Leorix Native");
         ImGui::TextWrapped("C++20, SDL3, Dear ImGui (docking), Vulkan via volk, stb_image. "
                            "PBR texture painting, sculpting, retopology, rigging and a ray-traced renderer in one workspace.");
     }
@@ -775,9 +912,9 @@ void App::NewProjectModal() {
         if (i) ImGui::SameLine();
         bool selected = np.mode == i;
         ImGui::PushID(i);
-        ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.82f, 0.63f, 0.31f, 0.12f));
-        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.82f, 0.63f, 0.31f, 0.08f));
-        ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.82f, 0.63f, 0.31f, 0.20f));
+        ImGui::PushStyleColor(ImGuiCol_Header, AccentVec(0.12f));
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, AccentVec(0.08f));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive, AccentVec(0.20f));
         if (ImGui::Selectable("##card", selected, 0, ImVec2(cardW, cardH))) {
             np.mode = i;
             if (i == 2) { np.width = kComicPresets[np.comicPreset].w; np.height = kComicPresets[np.comicPreset].h; np.templateIndex = 5; }
@@ -786,7 +923,7 @@ void App::NewProjectModal() {
         ImGui::PopStyleColor(3);
         ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
         ImDrawList* dl = ImGui::GetWindowDrawList();
-        ImU32 accent = ImGui::GetColorU32(kBrass);
+        ImU32 accent = ImGui::GetColorU32(kAccent);
         dl->AddRect(mn, mx, selected ? accent : ImGui::GetColorU32(ImGuiCol_Border), 8.0f, 0, selected ? 2.0f : 1.0f);
         DrawIcon(dl, cards[i].icon, ImVec2((mn.x + mx.x) * 0.5f, mn.y + 26), 32, accent);
         ImVec2 ns = ImGui::CalcTextSize(cards[i].name);
@@ -823,7 +960,7 @@ void App::NewProjectModal() {
             if (i % 2) ImGui::SameLine();
             ImGui::PushID(100 + i);
             bool sel = np.comicPreset == i;
-            if (sel) ImGui::PushStyleColor(ImGuiCol_Border, kBrass);
+            if (sel) ImGui::PushStyleColor(ImGuiCol_Border, kAccent);
             char label[96]; std::snprintf(label, sizeof(label), "%s\n%s", kComicPresets[i].name, kComicPresets[i].desc);
             if (ImGui::Button(label, ImVec2((contentW - ImGui::GetStyle().ItemSpacing.x) * 0.5f, 44))) {
                 np.comicPreset = i; np.width = kComicPresets[i].w; np.height = kComicPresets[i].h; np.templateIndex = 5;
@@ -869,8 +1006,8 @@ void App::NewProjectModal() {
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + contentW - bw * 2 - ImGui::GetStyle().ItemSpacing.x);
     if (ImGui::Button("Cancel", ImVec2(bw, 0))) { showNewProject = false; ImGui::CloseCurrentPopup(); }
     ImGui::SameLine();
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kBrass);
+    ImGui::PushStyleColor(ImGuiCol_Button, kAccentDim);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kAccentMid);
     if (ImGui::Button("Create", ImVec2(bw, 0))) {
         canvasW = np.width; canvasH = np.height;
         {
@@ -897,7 +1034,7 @@ void App::NewProjectModal() {
 void App::RenderSettingsPanel() {
     if (!ImGui::Begin(kRenderSettings, &showRenderSettings)) { ImGui::End(); return; }
     ImGui::PushItemWidth(-120.0f);
-    auto Section = [&](const char* t) { ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "%s", t); ImGui::Separator(); };
+    auto Section = [&](const char* t) { SectionHeader(t); };
     auto Wrapped = [](const char* t) {
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
         ImGui::TextWrapped("%s", t); ImGui::PopStyleColor();

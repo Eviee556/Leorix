@@ -3,6 +3,7 @@
 // This is the Milestone-2 renderer: it draws real geometry, shaded, with edit-mode overlays
 // and the colored selection highlights. A GPU rasterizer replaces the fill pass later, but the
 // projection/pick math here is what edit and sculpt mode rely on and stays.
+#include "app/Theme.h"
 #include "mesh/Scene.h"
 #include "viewport/Viewport3D.h"
 #include "imgui.h"
@@ -31,9 +32,9 @@ struct MeshDrawPrefs {
     ImU32 wireColor = IM_COL32(20, 23, 28, 150);
     // Selection highlight colors, exactly as requested
     ImU32 vertexColor    = IM_COL32(255, 255, 255, 255);
-    ImU32 vertexSelected = IM_COL32(170, 90, 220, 255);   // purple selected vertex
-    ImU32 edgeHover      = IM_COL32(240, 150, 40, 255);   // orange edge under cursor
-    ImU32 edgeSelected   = IM_COL32(240, 150, 40, 255);
+    ImU32 vertexSelected = AccentU32(255);                // selected vertex, the UI accent
+    ImU32 edgeHover      = IM_COL32(190, 235, 245, 255);  // pale edge under cursor
+    ImU32 edgeSelected   = AccentU32(255);
     // Wireframe mode: a neon trace over a darkened surface
     // Face Orientation overlay, Blender's colours: blue where the normal points at you, red
     // where it points away, which is what a flipped face looks like from outside.
@@ -46,9 +47,9 @@ struct MeshDrawPrefs {
     ImU32 wireNeon   = IM_COL32(70, 255, 130, 255);
     float wireGlow   = 1.0f;          // 0 turns the halo off, leaving flat lines
     ImU32 seamColor      = IM_COL32(210, 80, 60, 255);    // marked UV seams, Blender red
-    ImU32 sharpColor     = IM_COL32(70, 210, 230, 255);   // marked sharp edges, Blender cyan
-    ImU32 faceHover      = IM_COL32(235, 220, 60, 90);    // yellow face under cursor
-    ImU32 faceSelected   = IM_COL32(235, 220, 60, 70);
+    ImU32 sharpColor     = IM_COL32(236, 110, 200, 255);  // marked sharp edges, magenta so it stays apart from the cyan selection
+    ImU32 faceHover      = IM_COL32(255, 255, 255, 40);   // face under cursor
+    ImU32 faceSelected   = AccentU32(80);
 };
 
 // A coarse CPU depth buffer for the viewport. ImDrawList has no depth test, so without this the

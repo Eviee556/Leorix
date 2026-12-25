@@ -27,8 +27,19 @@ Every layer is its own code, from the Vulkan swapchain to the BVH to the glTF re
 decisions are written up in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 <p align="center">
-  <img src="docs/images/overview.png" alt="Leorix: the 2D and UV canvas, the 3D viewport in rendered shading, and the material and render panels" width="900">
+  <img src="docs/images/overview.png" alt="Leorix: tool strip and properties on the left, the 3D viewport in material preview in the centre, the scene tree and maps on the right, the render info strip along the bottom" width="900">
 </p>
+
+## The window
+
+Tool settings and the active object's properties (material, modifiers, environment, camera) sit on
+the left, next to a narrow labelled tool strip for the 2D paint tools. The scene tree, the texture
+maps and the layers are on the right. The 3D viewport and the 2D / UV canvas are two tabs of the
+same centre area, with the timeline and render info along the bottom. Six workspace tabs in the
+menu bar (Model, Sculpt, UV, Paint, Rig, Render) switch between presets of panels and modes. F1
+shows both centre tabs, F2 and F3 bring the canvas or the viewport to the front, and View > Split
+puts them side by side. Panels can still be dragged anywhere; View > Reset Window Layout restores
+this arrangement.
 
 ## What's in it
 
@@ -75,9 +86,9 @@ whole scene without loss.
 
 | Material preview | Path-traced render |
 |:---:|:---:|
-| <img src="docs/images/viewport-material.png" alt="A textured cube in material preview" width="440"> | <img src="docs/images/render.png" alt="A glass sphere and an emissive cube, path-traced" width="440"> |
-| **Edit Mode** | **UV unwrap with seams** |
-| <img src="docs/images/edit-mode.png" alt="Edit Mode with one face of a cube selected" width="440"> | <img src="docs/images/uv-paint.png" alt="A cube unwrapped into islands, seams in red" width="440"> |
+| <img src="docs/images/viewport-material.png" alt="A textured cube in material preview with the material panel open" width="440"> | <img src="docs/images/render.png" alt="A glass sphere and an emissive cube, path-traced" width="440"> |
+| **Edit Mode** | **UV workspace with seams** |
+| <img src="docs/images/edit-mode.png" alt="Edit Mode with one face of a cube selected" width="440"> | <img src="docs/images/uv-paint.png" alt="The UV workspace: the canvas showing the unwrapped islands beside the viewport, seams in red" width="440"> |
 
 <p align="center">
   <img src="docs/images/scripting/torus_knot.png" alt="A torus knot built by a Lua script" width="420"><br>
@@ -125,6 +136,9 @@ leorix.exe --open model.obj --hdri env.hdr --render out.png
 leorix.exe --headless-render scene.lua out.png [--width W --height H --spp N --denoise S --save p.leorix]
                                             render a Lua scene or .leorix project, no window, no GPU
 leorix.exe --selftest                       run the self-test suite
+leorix.exe --open model.obj --workspace uv --screenshot ui.png [--size 1600x1000 --frames 24 --split 1]
+                                            draw the UI for a few frames, save the window as a PNG, quit.
+                                            Workspaces: model, sculpt, uv, paint, rig, render, weight
 ```
 
 ## Formats
@@ -158,7 +172,7 @@ Textures        Shift+T loads a texture set and sorts files into slots by name
 Render          F12 render image
 Animation       I insert keyframe
 Files           Ctrl+N new, Ctrl+O open, Ctrl+S save, Ctrl+Z / Ctrl+Shift+Z undo / redo
-Workspaces      F1 both, F2 focus 2D, F3 focus 3D
+Workspaces      Tabs in the menu bar; F1 both centre tabs, F2 canvas, F3 viewport
 ```
 </details>
 
