@@ -7,7 +7,7 @@
 #include <utility>
 
 namespace {
-const ImVec4 kBrass(0.79f, 0.54f, 0.29f, 1.0f);
+const ImVec4 kBrass(0.82f, 0.63f, 0.31f, 1.0f);
 
 // Every object's physics and transform (plus the mesh of cloth objects, which a cloth bake moves),
 // so a bake, a free or a settings edit undoes as one step.
@@ -88,7 +88,7 @@ void App::PhysicsPanel() {
         if (ImGui::IsItemActivated()) dragBefore = Settings(o);
         if (ImGui::IsItemDeactivatedAfterEdit()) record(label, std::move(dragBefore));
     };
-    ImGui::TextColored(kBrass, "RIGID BODY"); ImGui::Separator();
+    ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Rigid body"); ImGui::Separator();
     if (!o) {
         ImGui::TextDisabled("Select an object to give it physics.");
     } else {
@@ -114,7 +114,7 @@ void App::PhysicsPanel() {
                 ImGui::TextDisabled("Baked: frames %d - %d", rb.cacheStart, rb.cacheStart + (int)rb.cache.size() - 1);
         }
 
-        ImGui::Spacing(); ImGui::TextColored(kBrass, "CLOTH"); ImGui::Separator();
+        ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Cloth"); ImGui::Separator();
         Cloth& cl = o->cloth;
         bool ce = cl.enabled;
         if (ImGui::Checkbox("Cloth", &ce)) { PhysSnap b = Settings(o); cl.enabled = ce; record(ce ? "Add Cloth" : "Remove Cloth", std::move(b)); }

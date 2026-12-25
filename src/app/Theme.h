@@ -1,4 +1,4 @@
 #pragma once
-// Leorix "Ink & Brass" theme, ported from the Electron CSS variables.
+// Leorix theme: graphite neutrals with a brass accent.
 void ApplyLeorixTheme(float dpiScale);
 void LoadLeorixFonts(float dpiScale);

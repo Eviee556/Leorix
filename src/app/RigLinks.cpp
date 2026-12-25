@@ -7,7 +7,7 @@
 #include <cmath>
 
 namespace {
-const ImVec4 kBrass(0.79f, 0.54f, 0.29f, 1.0f);
+const ImVec4 kBrass(0.82f, 0.63f, 0.31f, 1.0f);
 struct LinkState { MeshObject* obj; Armature arm; uint32_t link; };
 float SegmentDistance(ImVec2 p, ImVec2 a, ImVec2 b) {
     float dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
@@ -37,7 +37,7 @@ void App::ArmatureLinkUI(MeshObject& o) {
         undoStack.Push(label, [apply, b] { apply(*b); }, [apply, a] { apply(*a); }, bytes);
     };
 
-    ImGui::Spacing(); ImGui::TextColored(kBrass, "LINKED MESHES"); ImGui::Separator();
+    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Linked meshes"); ImGui::Separator();
     if (!o.armature.bones.empty()) {
         int linked = 0, candidates = 0;
         for (const auto& up : scene.objects) {

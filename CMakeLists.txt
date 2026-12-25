@@ -100,6 +100,7 @@ target_link_libraries(imgui PUBLIC volk SDL3::SDL3-static)
 # ---------------------------------------------------------------- Leorix
 add_executable(leorix
   src/main.cpp
+  src/app/WinFrame.cpp
   src/gpu/VulkanContext.cpp
   src/render/Backends.cpp
   src/render/Material.cpp

@@ -15,7 +15,7 @@ static const char* kCamera = "Camera", *kArmature = "Armature", *kTimeline = "Ti
 static const char* kPhysics = "Physics";
 static const char* kMaps = "Maps", *kUV = "UV Editor", *kModifiers = "Modifiers";
 static const char* kRayTracing = "Ray Tracing", *kMultires = "Multiresolution";
-static const ImVec4 kBrass(0.79f, 0.54f, 0.29f, 1.0f);
+static const ImVec4 kBrass(0.82f, 0.63f, 0.31f, 1.0f);
 
 const ToolDef2D kTools2D[] = {
     {Icon::Move2D, "Move", 'V', false}, {Icon::RectSelect, "Rectangle Select", 'M', false},
@@ -719,7 +719,7 @@ void App::LayersPanel() {
 void App::RenderPanel() {
     if (!ImGui::Begin(kRender, &showRender)) { ImGui::End(); return; }
     const ImVec4 ok(0.44f, 0.74f, 0.52f, 1), no(0.55f, 0.57f, 0.64f, 1);
-    ImGui::TextColored(kBrass, "SELECTED GPU");
+    ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Selected GPU");
     ImGui::TextWrapped("%s", vk.gpu.name.c_str());
     ImGui::TextDisabled("%s  |  %.1f GB VRAM  |  Vulkan %u.%u", vk.gpu.type.c_str(), vk.gpu.vramBytes / (1024.0 * 1024.0 * 1024.0),
                         VK_API_VERSION_MAJOR(vk.gpu.apiVersion), VK_API_VERSION_MINOR(vk.gpu.apiVersion));
@@ -727,14 +727,14 @@ void App::RenderPanel() {
     ImGui::TextColored(vk.gpu.HardwareRayTracing() ? ok : no, vk.gpu.HardwareRayTracing() ? "Yes" : "No");
     ImGui::Text("Ray query:"); ImGui::SameLine();
     ImGui::TextColored(vk.gpu.rayQuery ? ok : no, vk.gpu.rayQuery ? "Yes" : "No");
-    ImGui::Spacing(); ImGui::TextColored(kBrass, "RENDER BACKENDS"); ImGui::Separator();
+    ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Render backends"); ImGui::Separator();
     for (const auto& b : backends) {
         ImGui::TextColored(b.runtimeFound ? ok : no, b.runtimeFound ? "[ok]" : "[--]");
         ImGui::SameLine(); ImGui::Text("%s", b.name.c_str());
         ImGui::TextWrapped("      %s", b.detail.c_str());
     }
     if (vk.allGpus.size() > 1) {
-        ImGui::Spacing(); ImGui::TextColored(kBrass, "ALL GPUS"); ImGui::Separator();
+        ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "All GPUs"); ImGui::Separator();
         for (const auto& g : vk.allGpus)
             ImGui::BulletText("%s (%s)%s", g.name.c_str(), g.type.c_str(), g.name == vk.gpu.name ? "  <- in use" : "");
     }
@@ -775,9 +775,9 @@ void App::NewProjectModal() {
         if (i) ImGui::SameLine();
         bool selected = np.mode == i;
         ImGui::PushID(i);
-        ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.79f, 0.54f, 0.29f, 0.12f));
-        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.79f, 0.54f, 0.29f, 0.08f));
-        ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.79f, 0.54f, 0.29f, 0.20f));
+        ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.82f, 0.63f, 0.31f, 0.12f));
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.82f, 0.63f, 0.31f, 0.08f));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.82f, 0.63f, 0.31f, 0.20f));
         if (ImGui::Selectable("##card", selected, 0, ImVec2(cardW, cardH))) {
             np.mode = i;
             if (i == 2) { np.width = kComicPresets[np.comicPreset].w; np.height = kComicPresets[np.comicPreset].h; np.templateIndex = 5; }
@@ -869,7 +869,7 @@ void App::NewProjectModal() {
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + contentW - bw * 2 - ImGui::GetStyle().ItemSpacing.x);
     if (ImGui::Button("Cancel", ImVec2(bw, 0))) { showNewProject = false; ImGui::CloseCurrentPopup(); }
     ImGui::SameLine();
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.54f, 0.37f, 0.22f, 1));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kBrass);
     if (ImGui::Button("Create", ImVec2(bw, 0))) {
         canvasW = np.width; canvasH = np.height;
@@ -897,13 +897,13 @@ void App::NewProjectModal() {
 void App::RenderSettingsPanel() {
     if (!ImGui::Begin(kRenderSettings, &showRenderSettings)) { ImGui::End(); return; }
     ImGui::PushItemWidth(-120.0f);
-    auto Section = [&](const char* t) { ImGui::Spacing(); ImGui::TextColored(kBrass, "%s", t); ImGui::Separator(); };
+    auto Section = [&](const char* t) { ImGui::Spacing(); ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "%s", t); ImGui::Separator(); };
     auto Wrapped = [](const char* t) {
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
         ImGui::TextWrapped("%s", t); ImGui::PopStyleColor();
     };
 
-    Section("ENGINE");
+    Section("Engine");
     render.engine = std::clamp(render.engine, 0, static_cast<int>(backends.size()) - 1);
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##engine", backends[render.engine].name.c_str())) {
@@ -917,7 +917,7 @@ void App::RenderSettingsPanel() {
     }
     Wrapped(backends[render.engine].detail.c_str());
 
-    Section("OUTPUT");
+    Section("Output");
     static const char* presets[] = {"1920 x 1080 (HD)", "2560 x 1440 (QHD)", "3840 x 2160 (4K)", "4096 x 1716 (Cinema 2.39:1)", "Custom"};
     static const int presetSizes[][2] = {{1920, 1080}, {2560, 1440}, {3840, 2160}, {4096, 1716}};
     ImGui::SetNextItemWidth(-1);
@@ -933,13 +933,13 @@ void App::RenderSettingsPanel() {
     static const char* transforms[] = {"AgX", "ACES", "Standard"};
     ImGui::Combo("View transform", &render.colorTransform, transforms, IM_COUNTOF(transforms));
 
-    Section("SAMPLING");
+    Section("Sampling");
     ImGui::SliderInt("Samples", &render.samples, 1, 8192, "%d", ImGuiSliderFlags_Logarithmic);
     ImGui::SliderInt("Max bounces", &render.maxBounces, 1, 32);
     ImGui::Checkbox("Adaptive sampling", &render.adaptiveSampling);
     ImGui::Checkbox("Denoise (Open Image Denoise)", &render.denoise);
 
-    Section("CAMERA");
+    Section("Camera");
     ImGui::SliderFloat("Focal length", &render.focalLengthMm, 10.0f, 300.0f, "%.0f mm");
     ImGui::Checkbox("Depth of field", &render.depthOfField);
     ImGui::BeginDisabled(!render.depthOfField);

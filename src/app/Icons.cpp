@@ -199,10 +199,10 @@ void DrawIcon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 col) {
 }
 
 bool IconButton(const char* id, Icon icon, bool active, const char* tooltip, float size) {
-    const ImVec4 brass(0.79f, 0.54f, 0.29f, 1.0f);
+    const ImVec4 brass(0.82f, 0.63f, 0.31f, 1.0f);
     if (active) {
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.79f, 0.54f, 0.29f, 0.18f));
-        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.54f, 0.37f, 0.22f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.82f, 0.63f, 0.31f, 0.18f));
+        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.49f, 0.38f, 0.19f, 1.0f));
     }
     bool pressed = ImGui::Button(id, ImVec2(size, size));
     if (active) ImGui::PopStyleColor(2);

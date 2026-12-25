@@ -37,6 +37,8 @@
 #include <thread>
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_vulkan.h>
+
+void StyleWindowFrame(SDL_Window* window);   // app/WinFrame.cpp
 #include <cstdlib>
 #include <memory>
 #include <string>
@@ -1849,6 +1851,7 @@ int main(int argc, char** argv) {
     ImGui_ImplVulkanH_CreateOrResizeWindow(g_vk.instance, g_vk.physical, g_vk.device, wd, g_vk.queueFamily, nullptr, w, h, kMinImageCount, 0);
     SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     SDL_ShowWindow(window);
+    StyleWindowFrame(window);
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();

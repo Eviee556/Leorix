@@ -9,7 +9,7 @@
 #include <sstream>
 
 namespace {
-const ImVec4 kBrassV(0.79f, 0.54f, 0.29f, 1.0f);
+const ImVec4 kBrassV(0.82f, 0.63f, 0.31f, 1.0f);
 const ImU32 kShapeWire  = IM_COL32(242, 156, 64, 255);   // orange: shapes
 const ImU32 kNumberWire = IM_COL32(90, 190, 220, 255);   // blue: numbers
 const float kBlockW = 240.0f, kPad = 8.0f, kPortR = 6.0f;
@@ -79,7 +79,7 @@ void App::VisualScriptingPanel() {
     }
 
     // ---- top bar
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.54f, 0.37f, 0.22f, 1)); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kBrassV);
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1)); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kBrassV);
     bool build = ImGui::Button("Build it!", ImVec2(140, 34));
     ImGui::PopStyleColor(2);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Turns your blocks into a 3D model and adds it to the scene.");

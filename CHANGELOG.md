@@ -4,7 +4,7 @@ All notable changes to Leorix Native are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.6.0] - 2026-11-16
+## [0.6.0] - 2026-12-25
 
 ### Added
 - Weight painting toolset: Blur, Average, Sharpen and Multiply brushes; Ctrl inverts Add/Subtract; Accumulate and Front Faces Only; F / Shift+F to drag radius and strength; Sample Weight (also Ctrl+right-click) and linear or radial Gradient tools; Ctrl+click a bone to paint it; a searchable bone list with influence counts and per-bone locks; Auto Normalize; Invert, Levels, Clamp, Smooth with expand, Limit Total, Mirror L > R, Clear, Quantize and Assign to Selected on the active or all bones; Transfer Weights from another mesh; zero-weight colour, contour lines and a weight readout under the cursor. Locks are saved in projects.
@@ -18,6 +18,7 @@ All notable changes to Leorix Native are listed here. The format follows
 - Live Unwrap: re-unwraps automatically when seams are marked or cleared.
 
 ### Changed
+- New interface design. The UI font is now Segoe UI instead of Georgia, the panels use one neutral graphite ramp, and brass is kept for the selection, the active tool and the primary action instead of every heading. Section headings are muted sentence case, controls are rounder with more padding, and the window frame follows the app on Windows 11 instead of the system accent colour.
 - Paint undo tiles are compressed with deflate, so long painting sessions keep more history within the undo memory cap.
 - Objects have stable ids, so Curve Deform and Shrinkwrap targets survive deleting and joining other objects.
 - Undoing a move, rotate or scale on a physics-baked object brings its bake back.

@@ -170,7 +170,7 @@ sequenceDiagram
     M->>S: SDL_Vulkan_CreateSurface
     M->>V: check present support on chosen queue family
     M->>I: create swapchain (B8G8R8A8 / R8G8B8A8 UNORM, FIFO = vsync)
-    M->>I: CreateContext, docking + multi-viewport, Ink & Brass theme, fonts
+    M->>I: CreateContext, docking + multi-viewport, graphite and brass theme, fonts
     M->>I: ImGui_ImplSDL3 + ImGui_ImplVulkan (Vulkan 1.3, volk)
     M->>A: construct App, apply CLI demo/automation flags
     M->>S: show window

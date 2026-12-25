@@ -164,7 +164,7 @@ bool Viewport3D::Draw(const char* title, bool* open, const char* gpuName,
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(2, 0));
         for (int i = 0; i < 4; ++i) {
             bool on = shadingIndex == i;
-            if (on) { ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.54f, 0.37f, 0.22f, 1)); ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.98f, 0.9f, 0.8f, 1)); }
+            if (on) { ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.49f, 0.38f, 0.19f, 1)); ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.98f, 0.9f, 0.8f, 1)); }
             if (ImGui::Button(items[i].label)) { shadingIndex = i; shadingPicked = true; }
             if (on) ImGui::PopStyleColor(2);
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", items[i].tip);
