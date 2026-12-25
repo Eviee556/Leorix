@@ -1,98 +1,103 @@
 <h1 align="center">Leorix Native</h1>
 
 <p align="center">
-  <b>A native 3D modelling, texturing and rendering suite, written from scratch in C++20 on Vulkan.</b>
+  A 3D modelling, texturing and rendering app for Windows, written from scratch in C++20 on Vulkan.<br>
+  One exe, no installer needed, nothing to set up.
 </p>
 
 <p align="center">
-  <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white">
-  <img alt="Vulkan 1.3" src="https://img.shields.io/badge/Vulkan-1.3-AC162C?logo=vulkan&logoColor=white">
-  <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-0078D6?logo=windows&logoColor=white">
-  <img alt="CMake" src="https://img.shields.io/badge/build-CMake%20%2B%20Ninja-064F8C?logo=cmake&logoColor=white">
-  <img alt="Lua 5.4" src="https://img.shields.io/badge/scripting-Lua%205.4-2C2D72?logo=lua&logoColor=white">
-  <a href="https://github.com/Eviee556/Leorix/actions/workflows/build.yml"><img alt="Build" src="https://github.com/Eviee556/Leorix/actions/workflows/build.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="https://github.com/Eviee556/Leorix/releases/latest">Download</a> ·
+  <a href="#build-it-yourself">Build it</a> ·
+  <a href="docs/SCRIPTING.md">Scripting</a> ·
+  <a href="docs/ARCHITECTURE.md">How it's made</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.png" alt="Lantern Isle: a floating island at dusk with a glowing cottage, lanterns, a glass orb, glowing crystals and a waterfall above a sea of clouds" width="900"><br>
-  <sub>Rendered in Leorix Native's path tracer from a procedural Lua scene. See <a href="docs/showcase">docs/showcase</a>.</sub>
+  <img src="docs/images/hero.png" alt="Lantern Isle: a floating island at dusk with a glowing cottage, lanterns, a glass orb and a waterfall above a sea of clouds" width="900"><br>
+  <sub>Lantern Isle, path-traced in Leorix from a Lua script. The script and project are in <a href="docs/showcase">docs/showcase</a>.</sub>
 </p>
 
-Leorix Native is a desktop app for building, texturing, rigging and rendering 3D models. It ships as a
-single self-contained `.exe`. It has a Blender-style workflow, a CPU path tracer, a layered PBR
-texture painter and a sandboxed Lua scripting API.
+Leorix is a Blender-style workflow in a much smaller package. You model in Object and Edit Mode,
+sculpt, unwrap, paint PBR textures on the model, rig it, animate it and render it with a path tracer,
+all in one window. It can also build geometry from code: snap together visual blocks if you don't
+program, or write Lua if you do.
 
-## Highlights
-
-- **Vulkan renderer and app shell.** Picks the discrete GPU automatically and detects render backends. The UI is a dockable Dear ImGui layout with a custom theme and vector icons.
-- **Mesh pipeline.** Imports OBJ, FBX (binary and ASCII), glTF/GLB and USDA, and exports OBJ, glTF, GLB and USDA, including rigged and animated glTF/GLB for game engines. Quads and n-gons survive the round trip. Normals are oriented automatically on import.
-- **Blender-style editing.** Object and Edit Mode, with vertex, edge and face selection and box select. Extrude, Delete and Merge at Center that keep quads and UVs intact. Grab, rotate and scale with axis constraints and snapping (increments, or the nearest vertex, edge, edge center or face), Join, Shift+D duplicate (objects, or faces in Edit Mode) and P to separate faces into a new object.
-- **Non-destructive modifier stack.** 13 modifiers, including Subdivision Surface (Catmull-Clark), Mirror, Array, Solidify, Shrinkwrap, Screw, Voxel Remesh, Decimate and Curve Deform, previewed live.
-- **Sculpting.** 23 brushes (Draw, Clay Strips, Inflate, Crease, Smooth, Flatten, Scrape, Pinch, Grab, Snake Hook, Elastic and more) with nine falloff curves, X/Y/Z symmetry, auto-smooth, custom image stamps, multiresolution layers and one undo step per stroke.
-- **UV tools.** Mark seams, unwrap islands with LSCM or Smart UV Project, pack them into the 0..1 square, move, rotate and scale islands or vertices on the canvas, and re-unwrap live as seams change.
-- **Texture painting.** 11 PBR map kinds, each with its own layer stack, and 16 blend modes (including Hue, Saturation, Color and Luminosity). Paint on the 2D canvas or directly on the 3D model. Undo stores only the 128×128 tiles a stroke touched, compressed.
-- **Path tracer.** Multithreaded CPU tracer with BVH acceleration, glass with Fresnel, emissive materials, parallax occlusion mapping, next-event estimation with multiple importance sampling for area lights, tangent-space normal mapping, an edge-aware denoiser and eight procedural HDRI environments.
-- **Rigging and animation.** Armatures with automatic weights and a full Weight Paint mode (eight brushes, gradient and sample tools, bone locks, levels, smooth, limit total, mirror and transfer weights, X mirror, heatmap with contours), Pose Mode, two-bone IK with a pole target, bone constraints (IK, Track To, Copy Location, Copy Rotation, Limit Rotation), constraints that can target bones or scene objects, a one-click humanoid rig with UE5, Unity, Mixamo and Godot naming presets and a control rig (IK hands and feet with poles, hip and chest controls), one armature deforming several meshes, and a keyframe timeline with Bezier interpolation and nine easing curves.
-- **Visual scripting for beginners.** Snap together plain-English blocks (Box, Ball, Copy in a Circle, Put Together...) with colour-coded wires; every block explains itself. 21 blocks, including Time, Mirror, Copy Upwards and Scatter Randomly; Random can give every copy its own value, and graphs save as `.leorixblocks` files or inside projects.
-- **Lua scripting.** Build meshes procedurally in a sandbox with no file, OS or network access, with instruction and memory limits so a runaway script can't freeze the app. Scripts can read `frame`, `time` and `fps` and rebuild every frame for procedural animation.
-- **Curves.** Bezier and NURBS curves (weights, exact circles) with Auto, Vector, Aligned and Free handles, edited and box-selected in the viewport, swept into tubes or along any profile curve with per-point taper, and converted to meshes.
-- **Physics.** Rigid bodies (box, sphere or convex hull) with mass, friction and bounciness, and XPBD cloth with pins that drapes over them, all baked to the timeline so playback is repeatable.
-- **Project files.** `.leorix` is a ZIP container with a JSON manifest, per-layer PNGs and binary meshes. It saves the whole scene (meshes, materials and textures, modifiers, rigs with constraints and painted weights, curves, physics settings, keyframes, cameras) and round-trips without loss.
-- **Command-line tools.** Headless format conversion and a self-test run by CTest (primitives, OBJ round trip, edit ops, sculpt, undo and path-tracer convergence checks), plus render-to-PNG at startup.
-
-## Gallery
+I'm building it because I wanted to understand every layer of a tool like this, from the Vulkan
+swapchain to the BVH to how a quad survives a round trip through glTF. The design decisions are
+written up in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 <p align="center">
-  <img src="docs/images/overview.png" alt="Leorix Native: the 2D/UV canvas, 3D viewport in Rendered shading, and material and render panels" width="900"><br>
-  <sub>The app: 2D/UV canvas, 3D viewport in Rendered shading, material and render panels.</sub>
+  <img src="docs/images/overview.png" alt="Leorix: the 2D and UV canvas, the 3D viewport in rendered shading, and the material and render panels" width="900">
 </p>
 
-| Material Preview | Path-traced render |
+## What's in it
+
+**Modelling.** Object and Edit Mode with vertex, edge and face selection and box select. Extrude,
+delete and merge keep quads and UVs intact. Grab, rotate and scale take axis constraints and snap to
+increments, vertices, edges or faces. There are 13 non-destructive modifiers, including Subdivision
+Surface, Mirror, Array, Solidify, Shrinkwrap, Screw, Voxel Remesh, Decimate and Curve Deform, all
+previewed live. Primitives use the same topology as Blender's defaults.
+
+**Sculpting.** 23 brushes, nine falloff curves, X/Y/Z symmetry, custom image stamps, multiresolution
+layers, and one undo step per stroke.
+
+**UVs and texture painting.** Mark seams, unwrap with LSCM or Smart UV Project, pack the islands, and
+edit them on the canvas. Painting covers 11 PBR map kinds, each with its own layers and 16 blend
+modes, on the 2D canvas or straight onto the model. Undo only stores the 128×128 tiles a stroke
+touched, compressed, so long sessions keep a lot of history.
+
+**Rendering.** A multithreaded CPU path tracer with a BVH, glass, emission, parallax occlusion,
+multiple importance sampling for area lights, tangent-space normal maps, an edge-aware denoiser and
+eight procedural HDRI environments. It also runs with no window and no GPU
+(`--headless-render`), which is how the docs images are made.
+
+**Rigging and animation.** Armatures with automatic weights and a full Weight Paint mode: eight
+brushes, gradient and sample tools, bone locks, mirror and transfer, a heatmap with contour lines.
+Pose Mode, two-bone IK with a pole target, bone constraints that can target bones or scene objects,
+and a one-click humanoid rig with UE5, Unity, Mixamo and Godot naming and an IK control rig. One
+armature can deform several meshes. The timeline has Bezier interpolation and nine easing curves.
+
+**Curves and physics.** Bezier and NURBS curves with Auto, Vector, Aligned and Free handles, swept
+into tubes or along a profile with per-point taper. Rigid bodies (box, sphere, convex hull) and XPBD
+cloth with pins that drapes over them, baked to the timeline so playback is repeatable.
+
+**Scripting.** The visual blocks are plain-English (Box, Ball, Copy in a Circle, Put Together) and
+every block explains itself. Lua 5.4 is embedded in a sandbox: no files, no OS, no network, with
+instruction and memory limits so a runaway script can't freeze the app. Scripts can read `frame`,
+`time` and `fps` and rebuild every frame for procedural animation.
+
+**Files.** Imports OBJ, FBX (binary and ASCII), glTF, GLB and USDA. Exports OBJ, glTF, GLB and USDA,
+including rigged and animated glTF for game engines. Quads and n-gons survive the round trip. A
+`.leorix` project is a ZIP with a JSON manifest, per-layer PNGs and binary meshes, and it saves the
+whole scene without loss.
+
+## Screenshots
+
+| Material preview | Path-traced render |
 |:---:|:---:|
-| <img src="docs/images/viewport-material.png" alt="A textured cube in Material Preview shading" width="440"> | <img src="docs/images/render.png" alt="Path-traced render of a glass sphere and an emissive cube on a floor" width="440"> |
-| **Edit Mode: face selection** | **UV unwrap with seams** |
-| <img src="docs/images/edit-mode.png" alt="Edit Mode with the bottom face of a cube selected" width="440"> | <img src="docs/images/uv-paint.png" alt="A cube unwrapped into UV islands, with seams shown in red" width="440"> |
+| <img src="docs/images/viewport-material.png" alt="A textured cube in material preview" width="440"> | <img src="docs/images/render.png" alt="A glass sphere and an emissive cube, path-traced" width="440"> |
+| **Edit Mode** | **UV unwrap with seams** |
+| <img src="docs/images/edit-mode.png" alt="Edit Mode with one face of a cube selected" width="440"> | <img src="docs/images/uv-paint.png" alt="A cube unwrapped into islands, seams in red" width="440"> |
 
 <p align="center">
-  <img src="docs/images/scripting/torus_knot.png" alt="A torus knot generated by a Lua script" width="420"><br>
-  <sub>A torus knot built entirely from a Lua script. See the <a href="docs/SCRIPTING.md">scripting guide</a>.</sub>
+  <img src="docs/images/scripting/torus_knot.png" alt="A torus knot built by a Lua script" width="420"><br>
+  <sub>A torus knot built entirely from a Lua script.</sub>
 </p>
 
-## Tech stack
+## Install
 
-| Area | Technology |
-|---|---|
-| Language | C++20 (C for vendored single-file libraries) |
-| Graphics | Vulkan 1.3 via [volk](https://github.com/zeux/volk), so no Vulkan SDK is needed at build or run time |
-| Windowing and input | SDL3 |
-| UI | Dear ImGui (docking branch) |
-| Mesh I/O | tinyobjloader, ufbx, tinygltf |
-| Images and archives | stb_image, stb_image_write, miniz |
-| Scripting | Lua 5.4 (embedded, sandboxed) |
-| Build | CMake 3.24+, Ninja, WinLibs MinGW-w64 (no Visual Studio needed) |
+Download `LeorixNative-Setup.exe` from the [latest release](https://github.com/Eviee556/Leorix/releases/latest)
+and run it. It installs for the current user, needs no admin rights, adds a Start menu shortcut and
+can be removed from Settings → Apps. Or grab `leorix.exe` from the same page: it's statically linked
+and runs from wherever you put it.
 
-CMake `FetchContent` downloads all dependencies on the first configure.
+You need Windows 10 or 11 on x64 and a GPU with Vulkan.
 
-## Documentation
+## Build it yourself
 
-- **[How it's made](docs/ARCHITECTURE.md)**: architecture, the mesh data model, the renderer and path tracer, the file formats, and the design decisions behind them.
-- **[Procedural Generation tutorial book (Word)](docs/Leorix_Procedural_Scripting_Guide.docx)**: 56 illustrated tutorials, from visual blocks to Lua-built cities, landscapes, live animation and generators. The scripts are in [docs/tutorials/lua](docs/tutorials/lua).
-- **[Visual scripting guide](docs/VISUAL_SCRIPTING.md)**: build models with blocks, no coding needed.
-- **[Scripting guide](docs/SCRIPTING.md)**: the Lua API reference, examples and advanced techniques.
-- **[Changelog](CHANGELOG.md)**: what changed in each version.
-- **[Feature parity map](PARITY.md)**: what's done, what's partial and what's planned.
-
-## Quick start
-
-**Install:** download `LeorixNative-Setup.exe` from the [Releases](https://github.com/Eviee556/Leorix/releases) page and run it.
-It installs for the current user (no admin rights), adds a Start menu shortcut and can be removed from
-Settings > Apps.
-
-**Portable:** `leorix.exe` from the same release is statically linked and runs without installing anything.
-Every CI build also uploads it as the `leorix-windows` artifact.
-
-**Build** (Windows PowerShell with WinLibs MinGW):
+You need CMake 3.24 or newer, Ninja and MinGW-w64 (I use the WinLibs build). Visual Studio and the
+Vulkan SDK are not required. CMake downloads every dependency the first time you configure.
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -100,46 +105,40 @@ cmake --build build
 .\build\leorix.exe
 ```
 
-**Test:**
+Run the tests with `cd build; ctest --output-on-failure`. They cover primitives, an OBJ round trip,
+edit operations, sculpting, undo and path-tracer convergence.
 
-```powershell
-cd build; ctest --output-on-failure
-```
-
-**Build the installer** (uses IExpress, which ships with Windows):
+To build the installer, which uses the IExpress tool that ships with Windows:
 
 ```sh
-sh installer/build_setup.sh                                      # Git Bash
-powershell -ExecutionPolicy Bypass -File installer/build_setup.ps1  # or PowerShell
+sh installer/build_setup.sh                                          # from Git Bash
+powershell -ExecutionPolicy Bypass -File installer/build_setup.ps1   # or from PowerShell
 ```
-
-This writes `LeorixNative-Setup.exe` to the repo root.
 
 ### Command line
 
 ```text
 leorix.exe --open model.fbx                 open a mesh at startup
-leorix.exe --brush stamp.png                load a custom sculpt brush image
-leorix.exe --convert in.fbx out.glb         headless format conversion
+leorix.exe --brush stamp.png                load an image as a sculpt brush
+leorix.exe --convert in.fbx out.glb         convert between formats, no window
 leorix.exe --open model.obj --hdri env.hdr --render out.png
-                                            open, path-trace to PNG, then quit
+                                            open, path-trace to PNG, quit
 leorix.exe --headless-render scene.lua out.png [--width W --height H --spp N --denoise S --save p.leorix]
-                                            path-trace a Lua scene or .leorix project to PNG,
-                                            with no window and no GPU
-leorix.exe --selftest                       run the headless self-test suite
+                                            render a Lua scene or .leorix project, no window, no GPU
+leorix.exe --selftest                       run the self-test suite
 ```
 
-## File formats
+## Formats
 
-| | Formats |
+| | |
 |---|---|
-| Import | OBJ, FBX (binary and ASCII, Blender and Maya), glTF, GLB, USDA |
+| Import | OBJ, FBX (binary and ASCII), glTF, GLB, USDA |
 | Export | OBJ, glTF, GLB, USDA |
-| Project | `.leorix`: a ZIP holding `manifest.json` and `layers/L{ID}_{Map}.png` |
-| Images | PNG, JPG and other stb_image formats; `.hdr` equirectangular environments |
+| Project | `.leorix`, a ZIP with `manifest.json` and `layers/L{ID}_{Map}.png` |
+| Images | PNG, JPG and the other stb_image formats; `.hdr` environments |
 
-glTF is a triangle-only format by spec, so a mesh exported as glTF comes back triangulated. Binary
-USDC is detected and reported; re-export it as USDA.
+glTF only allows triangles, so a mesh exported to it comes back triangulated. Binary USD (USDC) is
+detected and reported; export it as USDA first.
 
 <details>
 <summary><b>Controls and shortcuts</b></summary>
@@ -173,21 +172,29 @@ UV Sphere  482 v / 512        Ico Sphere 42 v / 80          Cylinder  64 v / 34
 Cone       33 v / 33          Torus      512 v / 512        Grid      121 v / 100
 ```
 
-Quads stay quads. The mesh is triangulated only for drawing, and every triangle remembers its
-polygon, so the wireframe, edge selection and OBJ/USDA export all work on the real faces. These
-counts are checked by `--selftest`.
+Quads stay quads. The mesh is only triangulated for drawing, and every triangle remembers its
+polygon, so wireframe, edge selection and OBJ/USDA export all work on the real faces. `--selftest`
+checks these counts.
 </details>
 
-## Roadmap
+## What it's made of
 
-Planned work includes a GPU (Vulkan RT) path tracer backend, per-pixel PBR maps in the viewport,
-volumetrics, 2.5D diorama scenes and a webcomic mode.
-The full list is in [PARITY.md](PARITY.md).
+C++20, with C for a few vendored single-file libraries. Vulkan 1.3 through [volk](https://github.com/zeux/volk),
+SDL3 for the window and input, Dear ImGui (docking branch) for the interface, tinyobjloader, ufbx and
+tinygltf for mesh files, stb and miniz for images and archives, and Lua 5.4 for scripting.
 
-## Author
+## Documentation
 
-Designed and built by **Charlize Pauli**.
+- [How it's made](docs/ARCHITECTURE.md): architecture, the mesh model, the renderer and path tracer, file formats.
+- [Procedural generation tutorials](docs/Leorix_Procedural_Scripting_Guide.docx): 56 illustrated tutorials, from blocks to Lua-built cities and landscapes. The scripts are in [docs/tutorials/lua](docs/tutorials/lua).
+- [Visual scripting guide](docs/VISUAL_SCRIPTING.md) and [Lua API reference](docs/SCRIPTING.md).
+- [Feature parity map](PARITY.md): what's done, partial and planned.
+
+## Next
+
+A Vulkan ray-tracing backend for the path tracer, per-pixel PBR maps in the viewport, volumetrics,
+2.5D diorama scenes and a webcomic mode. The full list is in [PARITY.md](PARITY.md).
 
 ## License
 
-Released under the [MIT License](LICENSE). © 2026 Charlize Pauli.
+[MIT](LICENSE). © 2026 Charlize Pauli.
