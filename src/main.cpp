@@ -1701,7 +1701,7 @@ static int Convert(const char* in, const char* out) {
 // material(), camera{} and world{} settings. Shared by --headless-render and the self-test.
 static bool SceneFromScript(const std::string& code, Scene& scene, RayTraceWorld& w, HdriImage& hdri,
                             RayTraceSettings& st, std::string& log) {
-    ScriptResult r = RunMeshScript(code);
+    ScriptResult r = RunMeshScript(code, 1.0f, 24, 2000);   // no UI thread to protect here, so big scenes get a bigger budget
     log = r.output;
     if (!r.ok) return false;
     if (!r.rig.bones.empty()) {   // the skin() meshes become one bound, keyframed object (hidden in renders) and an optional GLB
@@ -1711,6 +1711,7 @@ static bool SceneFromScript(const std::string& code, Scene& scene, RayTraceWorld
         Mesh body = MergeScriptMeshes(std::move(parts));
         r.rig.BindAutomaticWeights(body);
         r.rigAction.name = "Rig";
+        body.name = "Dragon";
         if (!g_exportGlb.empty()) {
             std::string err;
             bool ok = ExportMeshAnimated(g_exportGlb, body, &r.rig, &r.rigAction, 24, err);
@@ -1730,6 +1731,8 @@ static bool SceneFromScript(const std::string& code, Scene& scene, RayTraceWorld
         m.emissiveStrengthRT = sm.strength;
         m.transmission = sm.transmission; m.transmissionIOR = sm.ior;
         m.sampleAsLight = sm.sampleLight;
+        m.opacity = sm.opacity; m.sssWeight = sm.sss; m.specular = sm.specular;
+        for (int c = 0; c < 3; ++c) m.sssRadius[c] = sm.sssRadius[c];
         o->shadeSmooth = sm.smooth;
         o->selected = false;
     }

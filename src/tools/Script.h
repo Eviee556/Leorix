@@ -18,6 +18,10 @@ struct ScriptMaterial {
     float transmission = 0.0f, ior = 1.45f;
     bool  smooth = false;
     bool  sampleLight = true;      // false: glows, but isn't light-sampled
+    float opacity = 1.0f;          // < 1: stochastic cutout, for smoke and membranes
+    float sss = 0.0f;              // subsurface weight, 0 = off
+    float sssRadius[3] = {1.0f, 0.2f, 0.1f};
+    float specular = 0.5f;
 };
 struct ScriptView {
     bool  hasCamera = false;
@@ -57,7 +61,7 @@ struct ScriptResult {
 //   -- timeline: frame (current frame, starts at 1), fps, time (seconds since frame 1)
 //   -- look (used by --headless-render; the panel builds geometry only)
 //   material{color={r,g,b}, roughness=, metallic=, emission={r,g,b}, strength=, glass=ior, smooth=true,
-//            sample_light=false}
+//            sample_light=false, opacity=, sss=, sss_radius={r,g,b}, specular=}
 //   curve({{x,y,z}, ...}, {radius=, cyclic=, nurbs=, sides=, taper={...}})   -- a swept tube
 //   -- rigging (the headless render's --export-glb binds every mesh made while skin(true) is on):
 //   skin(true|false)                 bone(name, parentName|nil, {hx,hy,hz}, {tx,ty,tz})
@@ -65,8 +69,8 @@ struct ScriptResult {
 //   camera{eye={x,y,z}, target={x,y,z}, lens=mm, fstop=, focus=}
 //   world{preset="Dusk", strength=, rotation=deg, sun_elevation=, sun_azimuth=, sun_strength=,
 //         sun_color={r,g,b}, sky_color={r,g,b}, horizon_color={r,g,b}, sky_strength=, exposure=}
-// Limits: ~100M Lua instructions and 512 MB of Lua memory per run; exceeding either fails the run.
-ScriptResult RunMeshScript(const std::string& code, float frame = 1.0f, int fps = 24);
+// Limits: ~100M Lua instructions (maxMillionInstructions; --headless-render allows 2000M) and 512 MB of Lua memory per run; exceeding either fails the run.
+ScriptResult RunMeshScript(const std::string& code, float frame = 1.0f, int fps = 24, int maxMillionInstructions = 100);
 
 // Merges every mesh one run created into a single mesh, keeping each mesh's own UVs
 // (a mesh without UVs gets the usual fallback projection on its own).

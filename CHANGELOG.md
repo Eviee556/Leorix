@@ -7,6 +7,9 @@ All notable changes to Leorix Native are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- `material{}` in scene scripts takes `opacity=` (stochastic cut-out, for smoke and membranes) and `sss=` / `sss_radius=` (subsurface weight and radius).
+- `--headless-render` lets a script run 2 billion Lua instructions (the Scripting panel keeps 100 million), so large procedural scenes fit.
+- Showcase: a rigged dragon breathing fire on a medieval village (`docs/showcase/dragon_*.lua`, `build_dragon.sh`, `render_dragon.sh`), with a skinned and animated `dragon_rigged.glb`.
 - Scene scripts can describe a rig: `skin(on)`, `bone(name, parent, head, tail)` and `key(frame, bone, {rx,ry,rz})`. `--headless-render` binds the `skin()` meshes with automatic weights and `--export-glb file.glb` writes them as a skinned, animated glTF; the same rigged object is stored (hidden) in `--save` projects.
 - `--screenshot` can now open a `.leorix` project with `--open`, and takes `--orbit-degrees`, `--pitch-degrees` and `--distance` to place the viewport camera.
 

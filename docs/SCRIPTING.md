@@ -214,6 +214,7 @@ world{preset="Dusk", strength=, rotation=deg, sun_elevation=, sun_azimuth=, sun_
   `emission` and `strength` make the mesh a light. `sample_light=false` keeps the glow but stops the
   tracer aiming shadow rays at it, which is right for big, dim emitters such as clouds or a glowing
   waterfall: they would otherwise take light samples away from small bright lamps.
+- `opacity=0..1` lets a share of rays pass straight through (smoke, wing membranes, flame edges; such a surface is not light-sampled and casts opaque shadows). `sss=0..1` with `sss_radius={r,g,b}` adds the tracer's wrapped subsurface term.
 - `curve()` sweeps a round tube along a smooth curve through the points, using the same curve code
   as curve objects. `taper` gives a radius scale per point.
 - A rig can be described in the same script: `bone(name, parent|nil, {hx,hy,hz}, {tx,ty,tz})` adds a bone (parents first), `skin(true)` / `skin(false)` mark the meshes that belong to the skin, and `key(frame, bone, {rx,ry,rz})` keys a bone's pose rotation in degrees. Run with `--export-glb rig.glb` to bind the skin meshes with automatic weights and write a skinned, animated glTF.
@@ -261,7 +262,7 @@ exhaust the app:
 
 | Limit | Value | Error shown |
 |---|---|---|
-| Instructions | about **100 million** Lua instructions per run | `script took too long (stopped after 100 million instructions)` |
+| Instructions | about **100 million** Lua instructions per run (**2 billion** in `--headless-render`) | `script took too long (stopped after 100 million instructions)` |
 | Memory | **512 MB** of Lua memory (tables, strings, closures) | `script ran out of memory (limit 512 MB)` |
 
 - An endless `while true do end` is stopped after about 0.3 s on a typical desktop CPU.

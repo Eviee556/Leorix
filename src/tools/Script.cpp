@@ -6,6 +6,7 @@ extern "C" {
 #include "lauxlib.h"
 #include "lualib.h"
 }
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -18,7 +19,7 @@ constexpr int    kHookEvery     = 1000000;     // instructions between hook call
 constexpr int    kMaxHookCalls  = 100;         // -> ~100M instructions per run
 constexpr size_t kMemoryLimit   = size_t(512) << 20;
 
-struct ScriptCtx { ScriptResult* result; int hookCalls = 0; ScriptMaterial material; bool skin = false; };
+struct ScriptCtx { ScriptResult* result; int hookCalls = 0; int maxHookCalls = kMaxHookCalls; ScriptMaterial material; bool skin = false; };
 ScriptCtx* Ctx(lua_State* L) {
     lua_getfield(L, LUA_REGISTRYINDEX, "leorix_ctx");
     auto* c = static_cast<ScriptCtx*>(lua_touserdata(L, -1));
@@ -146,6 +147,10 @@ int l_material(lua_State* L) {
     if (Has(L, 1, "glass")) { m.transmission = 1.0f; m.ior = Num(L, 1, "glass", 1.45f, 1.0f, 3.0f); }
     lua_getfield(L, 1, "smooth"); m.smooth = lua_toboolean(L, -1); lua_pop(L, 1);
     lua_getfield(L, 1, "sample_light"); m.sampleLight = lua_isnil(L, -1) || lua_toboolean(L, -1); lua_pop(L, 1);
+    m.opacity = Num(L, 1, "opacity", m.opacity, 0, 1);
+    m.sss = Num(L, 1, "sss", m.sss, 0, 1);
+    Vec3Field(L, 1, "sss_radius", m.sssRadius, 0.001f, 100);
+    m.specular = Num(L, 1, "specular", m.specular, 0, 1);
     Ctx(L)->material = m;
     return 0;
 }
@@ -290,9 +295,9 @@ void OpenMeshLib(lua_State* L) {
 }
 // Count hook: runaway loops end with an error instead of freezing the UI thread.
 void InstructionHook(lua_State* L, lua_Debug*) {
-    if (++Ctx(L)->hookCalls >= kMaxHookCalls) {
+    if (++Ctx(L)->hookCalls >= Ctx(L)->maxHookCalls) {
         lua_sethook(L, InstructionHook, LUA_MASKCOUNT, 1);   // re-raise on every instruction so pcall can't swallow it
-        luaL_error(L, "script took too long (stopped after %d million instructions)", kHookEvery / 1000000 * kMaxHookCalls);
+        luaL_error(L, "script took too long (stopped after %d million instructions)", kHookEvery / 1000000 * Ctx(L)->maxHookCalls);
     }
 }
 
@@ -309,7 +314,7 @@ void* CappedAlloc(void* ud, void* ptr, size_t oldSize, size_t newSize) {
 }
 } // namespace
 
-ScriptResult RunMeshScript(const std::string& code, float frame, int fps) {
+ScriptResult RunMeshScript(const std::string& code, float frame, int fps, int maxMillionInstructions) {
     ScriptResult result;
     MemoryBudget budget;
     lua_State* L = lua_newstate(CappedAlloc, &budget);
@@ -323,6 +328,7 @@ ScriptResult RunMeshScript(const std::string& code, float frame, int fps) {
     for (const char* n : {"dofile", "loadfile", "load", "collectgarbage", "require"}) { lua_pushnil(L); lua_setglobal(L, n); }
 
     ScriptCtx ctx{&result};
+    ctx.maxHookCalls = std::clamp(maxMillionInstructions, 1, 100000);
     lua_pushlightuserdata(L, &ctx);
     lua_setfield(L, LUA_REGISTRYINDEX, "leorix_ctx");
     OpenMeshLib(L);
