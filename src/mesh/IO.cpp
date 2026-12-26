@@ -469,7 +469,7 @@ static bool ExportGLTF(const std::string& path, const Mesh& mesh, const Armature
 
     gmesh.primitives.push_back(prim);
     model.meshes.push_back(gmesh); model.scenes.push_back(scene);
-    model.asset.version = "2.0"; model.asset.generator = "Leorix"; model.defaultScene = 0;
+    model.asset.version = "2.0"; model.asset.generator = "Leorix Native"; model.defaultScene = 0;
 
     tinygltf::TinyGLTF writer;
     if (!writer.WriteGltfSceneToFile(&model, path, false, binary, !binary, binary)) { error = "Could not write glTF"; return false; }

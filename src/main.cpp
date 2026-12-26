@@ -116,6 +116,7 @@ static int Fail(const std::string& message) {
     return 1;
 }
 
+static std::string g_exportGlb;   // --export-glb: where a script's rig (skin()/bone()/key()) is written as glTF
 static bool SceneFromScript(const std::string& code, Scene& scene, RayTraceWorld& w, HdriImage& hdri,
                             RayTraceSettings& st, std::string& log);
 
@@ -1703,6 +1704,23 @@ static bool SceneFromScript(const std::string& code, Scene& scene, RayTraceWorld
     ScriptResult r = RunMeshScript(code);
     log = r.output;
     if (!r.ok) return false;
+    if (!r.rig.bones.empty()) {   // the skin() meshes become one bound, keyframed object (hidden in renders) and an optional GLB
+        std::vector<Mesh> parts;
+        for (size_t i = 0; i < r.meshes.size(); ++i) if (r.skinned[i]) parts.push_back(r.meshes[i]);
+        if (parts.empty()) { log += "rig: bone() was used but no mesh was made between skin(true) and skin(false)\n"; return false; }
+        Mesh body = MergeScriptMeshes(std::move(parts));
+        r.rig.BindAutomaticWeights(body);
+        r.rigAction.name = "Rig";
+        if (!g_exportGlb.empty()) {
+            std::string err;
+            bool ok = ExportMeshAnimated(g_exportGlb, body, &r.rig, &r.rigAction, 24, err);
+            log += ok ? "exported " + g_exportGlb + " (" + std::to_string(body.VertexCount()) + " verts, " +
+                        std::to_string(r.rig.bones.size()) + " bones)\n" : "could not export " + g_exportGlb + ": " + err + "\n";
+            if (!ok) return false;
+        }
+        MeshObject* ro = scene.AddMesh(std::move(body), "Rigged body");
+        ro->armature = r.rig; ro->action = r.rigAction; ro->visible = false; ro->selected = false;
+    }
     for (size_t i = 0; i < r.meshes.size(); ++i) {
         const ScriptMaterial& sm = r.materials[i];
         MeshObject* o = scene.AddMesh(std::move(r.meshes[i]), "Script mesh " + std::to_string(i + 1));
@@ -1743,7 +1761,7 @@ static bool SceneFromScript(const std::string& code, Scene& scene, RayTraceWorld
     return true;
 }
 
-// leorix --headless-render scene.lua|scene.leorix out.png [--width W --height H --spp N --denoise S --save p.leorix]
+// leorix --headless-render scene.lua|scene.leorix out.png [--width W --height H --spp N --denoise S --save p.leorix --export-glb rig.glb]
 // Path-traces without opening a window or touching the GPU.
 static int HeadlessRender(int argc, char** argv, const std::string& in, const std::string& out) {
     RayTraceSettings st;
@@ -1755,6 +1773,7 @@ static int HeadlessRender(int argc, char** argv, const std::string& in, const st
         if (a == "--height") st.height = std::clamp(std::atoi(argv[i + 1]), 16, 8192);
         if (a == "--spp") st.samples = std::clamp(std::atoi(argv[i + 1]), 1, 100000);
         if (a == "--save") savePath = argv[i + 1];
+        if (a == "--export-glb") g_exportGlb = argv[i + 1];
         if (a == "--denoise") { float d = (float)std::atof(argv[i + 1]); st.denoise = d > 0; st.denoiseStrength = std::clamp(d, 0.0f, 4.0f); }
     }
     Scene scene; RayTraceWorld w; HdriImage hdri;

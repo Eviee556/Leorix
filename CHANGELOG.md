@@ -7,9 +7,11 @@ All notable changes to Leorix Native are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Scene scripts can describe a rig: `skin(on)`, `bone(name, parent, head, tail)` and `key(frame, bone, {rx,ry,rz})`. `--headless-render` binds the `skin()` meshes with automatic weights and `--export-glb file.glb` writes them as a skinned, animated glTF; the same rigged object is stored (hidden) in `--save` projects.
 - `--screenshot` can now open a `.leorix` project with `--open`, and takes `--orbit-degrees`, `--pitch-degrees` and `--distance` to place the viewport camera.
 
 ### Changed
+- glTF files now name `Leorix Native` as their generator.
 - README rewritten with a banner, animated clips and a pipeline diagram; the media and the scripts used to make it are in `docs/media`.
 
 ## [0.7.0] - 2026-12-25

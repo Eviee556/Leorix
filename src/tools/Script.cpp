@@ -18,7 +18,7 @@ constexpr int    kHookEvery     = 1000000;     // instructions between hook call
 constexpr int    kMaxHookCalls  = 100;         // -> ~100M instructions per run
 constexpr size_t kMemoryLimit   = size_t(512) << 20;
 
-struct ScriptCtx { ScriptResult* result; int hookCalls = 0; ScriptMaterial material; };
+struct ScriptCtx { ScriptResult* result; int hookCalls = 0; ScriptMaterial material; bool skin = false; };
 ScriptCtx* Ctx(lua_State* L) {
     lua_getfield(L, LUA_REGISTRYINDEX, "leorix_ctx");
     auto* c = static_cast<ScriptCtx*>(lua_touserdata(L, -1));
@@ -48,6 +48,7 @@ void AddMesh(lua_State* L, const Mesh& m) {
     ScriptCtx* c = Ctx(L);
     c->result->meshes.push_back(m);
     c->result->materials.push_back(c->material);
+    c->result->skinned.push_back(c->skin ? 1 : 0);
 }
 
 void PushPrimitive(lua_State* L, const Mesh& m) {
@@ -229,6 +230,45 @@ int l_curve(lua_State* L) {
     return 2;
 }
 
+// ---- rigging: skin(on), bone(name, parent, head, tail), key(frame, bone, {rx,ry,rz} degrees)
+int l_skin(lua_State* L) { Ctx(L)->skin = lua_toboolean(L, 1) != 0; return 0; }
+int BoneIndex(lua_State* L, const char* name) {
+    const Armature& a = Ctx(L)->result->rig;
+    for (size_t i = 0; i < a.bones.size(); ++i) if (a.bones[i].name == name) return (int)i;
+    return -1;
+}
+void ReadVec3(lua_State* L, int arg, Float3& out) {
+    luaL_checktype(L, arg, LUA_TTABLE);
+    float v[3];
+    for (int k = 0; k < 3; ++k) { lua_rawgeti(L, arg, k + 1); v[k] = (float)luaL_checknumber(L, -1); lua_pop(L, 1); }
+    out = {v[0], v[1], v[2]};
+}
+int l_bone(lua_State* L) {
+    const char* name = luaL_checkstring(L, 1);
+    if (BoneIndex(L, name) >= 0) return luaL_error(L, "bone(): '%s' already exists", name);
+    int parent = -1;
+    if (lua_isstring(L, 2)) {
+        parent = BoneIndex(L, lua_tostring(L, 2));
+        if (parent < 0) return luaL_error(L, "bone(): parent '%s' must be created before its children", lua_tostring(L, 2));
+    }
+    Float3 head, tail;
+    ReadVec3(L, 3, head); ReadVec3(L, 4, tail);
+    Ctx(L)->result->rig.AddBone(name, head, tail, parent);
+    return 0;
+}
+int l_key(lua_State* L) {
+    int frame = (int)luaL_checkinteger(L, 1);
+    const char* name = luaL_checkstring(L, 2);
+    int b = BoneIndex(L, name);
+    if (b < 0) return luaL_error(L, "key(): no bone named '%s'", name);
+    Float3 r; ReadVec3(L, 3, r);
+    const float v[3] = {r.x, r.y, r.z};
+    Action& act = Ctx(L)->result->rigAction;
+    for (int ax = 0; ax < 3; ++ax) act.Find(ChannelTarget::Bone, b, ChannelProp::Rotation, ax).Insert(frame, v[ax] * 3.14159265f / 180.0f);
+    act.frameEnd = std::max(act.frameEnd, frame);
+    return 0;
+}
+
 void OpenMeshLib(lua_State* L) {
     luaL_newmetatable(L, kMeshMT);
     lua_pushvalue(L, -1); lua_setfield(L, -2, "__index");
@@ -240,7 +280,7 @@ void OpenMeshLib(lua_State* L) {
         {"print", l_print}, {"mesh", l_mesh_new},
         {"cube", l_cube}, {"plane", l_plane}, {"sphere", l_sphere}, {"ico_sphere", l_ico},
         {"cylinder", l_cylinder}, {"cone", l_cone}, {"torus", l_torus}, {"circle", l_circle}, {"grid", l_grid},
-        {"material", l_material}, {"camera", l_camera}, {"world", l_world}, {"curve", l_curve},
+        {"material", l_material}, {"camera", l_camera}, {"world", l_world}, {"curve", l_curve}, {"skin", l_skin}, {"bone", l_bone}, {"key", l_key},
         {nullptr, nullptr}};
     lua_pushglobaltable(L);
     luaL_setfuncs(L, globals, 0);

@@ -216,6 +216,7 @@ world{preset="Dusk", strength=, rotation=deg, sun_elevation=, sun_azimuth=, sun_
   waterfall: they would otherwise take light samples away from small bright lamps.
 - `curve()` sweeps a round tube along a smooth curve through the points, using the same curve code
   as curve objects. `taper` gives a radius scale per point.
+- A rig can be described in the same script: `bone(name, parent|nil, {hx,hy,hz}, {tx,ty,tz})` adds a bone (parents first), `skin(true)` / `skin(false)` mark the meshes that belong to the skin, and `key(frame, bone, {rx,ry,rz})` keys a bone's pose rotation in degrees. Run with `--export-glb rig.glb` to bind the skin meshes with automatic weights and write a skinned, animated glTF.
 - `world{}` presets are `StudioSoftbox`, `NoonSky`, `GoldenHour`, `Overcast`, `Night`,
   `InteriorWindow`, `Warehouse`, `ForestClearing` and `Dusk`. A preset's sunset or sun sits on +X;
   turn it with `rotation`. Without a preset, the sky is a gradient from

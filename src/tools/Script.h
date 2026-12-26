@@ -2,6 +2,8 @@
 // Leorix Scripting: a small Lua environment for building meshes from parameters.
 // Lua is chosen because it's tiny to embed, safe to sandbox, and easy for artists to pick up.
 #include "mesh/Mesh.h"
+#include "anim/Armature.h"
+#include "anim/Animation.h"
 #include <string>
 #include <vector>
 
@@ -38,6 +40,9 @@ struct ScriptResult {
     std::vector<Mesh>           meshes;      // meshes the script created
     std::vector<ScriptMaterial> materials;   // one per mesh: the material() active when it was made
     ScriptView                  view;        // camera{} and world{} settings
+    std::vector<char>           skinned;     // one per mesh: made while skin(true) was on
+    Armature                    rig;         // bone() calls; the rigged meshes are bound to it by the caller
+    Action                      rigAction;   // key() calls
 };
 
 // Runs one script. The API exposed to scripts:
@@ -54,6 +59,9 @@ struct ScriptResult {
 //   material{color={r,g,b}, roughness=, metallic=, emission={r,g,b}, strength=, glass=ior, smooth=true,
 //            sample_light=false}
 //   curve({{x,y,z}, ...}, {radius=, cyclic=, nurbs=, sides=, taper={...}})   -- a swept tube
+//   -- rigging (the headless render's --export-glb binds every mesh made while skin(true) is on):
+//   skin(true|false)                 bone(name, parentName|nil, {hx,hy,hz}, {tx,ty,tz})
+//   key(frame, boneName, {rx,ry,rz}) -- pose rotation in degrees, relative to the rest bone
 //   camera{eye={x,y,z}, target={x,y,z}, lens=mm, fstop=, focus=}
 //   world{preset="Dusk", strength=, rotation=deg, sun_elevation=, sun_azimuth=, sun_strength=,
 //         sun_color={r,g,b}, sky_color={r,g,b}, horizon_color={r,g,b}, sky_strength=, exposure=}
