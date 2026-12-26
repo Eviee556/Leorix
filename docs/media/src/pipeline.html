@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Pipeline</title>
+<style>
+  html,body{margin:0;width:1600px;height:310px;overflow:hidden;background:#0b0c0e;font-family:"Bahnschrift","Segoe UI",sans-serif;color:#e6e9ee}
+  .row{position:absolute;left:48px;right:48px;top:48px;height:214px;display:flex;align-items:stretch}
+  .step{flex:1;border:1px solid #2a2f36;background:#101216;padding:24px 20px;position:relative}
+  .n{font-size:15px;color:#4cc9e0;letter-spacing:.5px;margin-bottom:12px}
+  .t{font-size:26px;font-weight:600;line-height:1.1;margin-bottom:14px}
+  .d{font-size:17px;line-height:1.45;color:#98a0ab}
+  .arrow{width:44px;display:flex;align-items:center;justify-content:center}
+  .arrow svg{width:28px;height:28px}
+  .out{border-color:#4cc9e0}
+  .engines{margin-top:2px;font-size:17px;line-height:1.45;color:#e6e9ee}
+</style></head><body>
+<div class="row">
+  <div class="step"><div class="n">01</div><div class="t">Model</div><div class="d">Quad topology, modifiers, sculpting, procedural props from Lua</div></div>
+  <div class="arrow"><svg viewBox="0 0 28 28"><path d="M4 14h18M16 8l6 6-6 6" fill="none" stroke="#4cc9e0" stroke-width="2"/></svg></div>
+  <div class="step"><div class="n">02</div><div class="t">UV and paint</div><div class="d">Seams, unwrap, pack, layered PBR maps painted on the model</div></div>
+  <div class="arrow"><svg viewBox="0 0 28 28"><path d="M4 14h18M16 8l6 6-6 6" fill="none" stroke="#4cc9e0" stroke-width="2"/></svg></div>
+  <div class="step"><div class="n">03</div><div class="t">Rig and animate</div><div class="d">Humanoid rig with engine bone names, control rig, keyframes</div></div>
+  <div class="arrow"><svg viewBox="0 0 28 28"><path d="M4 14h18M16 8l6 6-6 6" fill="none" stroke="#4cc9e0" stroke-width="2"/></svg></div>
+  <div class="step out"><div class="n">04</div><div class="t">Export glTF, GLB</div><div class="d">Skinned meshes, materials and animation</div></div>
+  <div class="arrow"><svg viewBox="0 0 28 28"><path d="M4 14h18M16 8l6 6-6 6" fill="none" stroke="#4cc9e0" stroke-width="2"/></svg></div>
+  <div class="step"><div class="n">05</div><div class="t">Your engine</div><div class="engines">Unreal<br>Unity<br>Godot</div></div>
+</div>
+</body></html>

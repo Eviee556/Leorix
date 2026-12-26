@@ -80,6 +80,8 @@ public:
     // Top-bar workspaces: 0 Model, 1 Sculpt, 2 UV, 3 Paint, 4 Rig, 5 Render. Name form is for the command line.
     void SetWorkspaceTab(int tab);
     bool SetWorkspaceTabByName(const std::string& name);
+    void OrbitDegrees(float yaw, float pitch) { viewport.OrbitSteps(yaw, pitch); }
+    void SetViewDistance(float d) { viewport.Dist() = d; }
     void SetShading(int index) { shading = (ShadingMode)std::clamp(index, 0, 3); shadingChosen = true; }
     void OpenDemo(const std::string& meshPath, int mode); // load a mesh + workspace for screenshots
     bool quitRequested = false;

@@ -1865,6 +1865,7 @@ int main(int argc, char** argv) {
     float demoSun = -1000.0f, demoExposure = -1.0f; bool demoUV = false;
     std::string demoRender, demoHdri; int demoPreset = -1; int demoSamples = 0;
     std::vector<std::string> demoTextures;
+    float demoYaw = 0.0f, demoPitch = 0.0f, demoDist = 0.0f;   // --orbit-degrees / --pitch-degrees: turn the viewport camera
     std::string shotPath, demoWorkspace; int shotFrames = 24, shotW = 0, shotH = 0; bool demoSplit = false;
     for (int i = 1; i + 1 < argc; ++i) {
         if (std::string(argv[i]) == "--screenshot") shotPath = argv[i + 1];
@@ -1881,6 +1882,9 @@ int main(int argc, char** argv) {
         if (std::string(argv[i]) == "--hdri") demoHdri = argv[i + 1];
         if (std::string(argv[i]) == "--render") demoRender = argv[i + 1];
         if (std::string(argv[i]) == "--uv") demoUV = std::atoi(argv[i + 1]) != 0;
+        if (std::string(argv[i]) == "--orbit-degrees") demoYaw = (float)std::atof(argv[i + 1]);
+        if (std::string(argv[i]) == "--distance") demoDist = (float)std::atof(argv[i + 1]);
+        if (std::string(argv[i]) == "--pitch-degrees") demoPitch = (float)std::atof(argv[i + 1]);
         if (std::string(argv[i]) == "--sun") demoSun = (float)std::atof(argv[i + 1]);
         if (std::string(argv[i]) == "--exposure") demoExposure = (float)std::atof(argv[i + 1]);
     }
@@ -1958,7 +1962,10 @@ int main(int argc, char** argv) {
     auto app = std::make_unique<App>(g_vk, window);
     for (int i = 1; i + 1 < argc; ++i)
         if (std::string(argv[i]) == "--brush") app->QueueBrushImport(argv[i + 1]); // leorix.exe --brush stamp.png
-    if (!demoMesh.empty()) app->OpenDemo(demoMesh, demoMode); // for automated screenshots
+    if (!demoMesh.empty()) {   // for automated screenshots
+        if (std::filesystem::path(demoMesh).extension() == ".leorix") app->QueueProjectPath(demoMesh, false);
+        else app->OpenDemo(demoMesh, demoMode);
+    }
     if (!demoTextures.empty()) app->QueueTextureFiles(demoTextures);
     if (demoShading >= 0) app->SetShading(demoShading);
     if (demoUV) app->ShowUVEditor();
@@ -1968,6 +1975,8 @@ int main(int argc, char** argv) {
     if (demoSplit) app->ShowSplit();
     if (demoSamples > 0) app->SetRenderSamples(demoSamples);
     if (!demoRender.empty()) app->RenderToFileAndQuit(demoRender);
+    if (demoYaw != 0.0f || demoPitch != 0.0f) app->OrbitDegrees(demoYaw, demoPitch);
+    if (demoDist > 0.0f) app->SetViewDistance(demoDist);
     if (demoSun > -999.0f) app->SetSunElevation(demoSun);
     if (demoExposure > 0.0f) app->SetExposure(demoExposure);
     const float clear[4] = { 0x08 / 255.0f, 0x09 / 255.0f, 0x0b / 255.0f, 1.0f };

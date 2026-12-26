@@ -4,6 +4,14 @@ All notable changes to Leorix Native are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `--screenshot` can now open a `.leorix` project with `--open`, and takes `--orbit-degrees`, `--pitch-degrees` and `--distance` to place the viewport camera.
+
+### Changed
+- README rewritten with a banner, animated clips and a pipeline diagram; the media and the scripts used to make it are in `docs/media`.
+
 ## [0.7.0] - 2026-12-25
 
 ### Changed
