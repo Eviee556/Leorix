@@ -56,7 +56,7 @@ imported models or textures.
 | `dragon_lib.lua` ... `dragon_look.lua` | the scene, in eight parts (helpers, terrain and houses, ground, landmarks, dragon body, fire, layout, rig, look) |
 | `build_dragon.sh` | joins the parts into `dragon_scene.lua` (a script can't load other files) |
 | `dragon_scene.lua` | the joined script, which is what `--headless-render` reads |
-| `dragon_scene.leorix` | the same scene as a project (the rigged body is stored hidden) |
+| `dragon_scene.leorix` | the same scene as a project, written by `render_dragon.sh` (about 30 MB, so it is not committed; the rigged body is stored hidden) |
 | `dragon_rigged.glb` | the skinned, animated dragon body |
 | `render_dragon.sh` | renders the hero image and the three crops |
 
