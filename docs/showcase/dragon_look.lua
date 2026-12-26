@@ -1,0 +1,86 @@
+-- Dragon showcase, final part: materials, camera and world. Meshes were collected per material, so this is where they are built.
+
+-- ---------------------------------------------------------------- materials
+local MAT = {
+  grass   = {color = {0.10, 0.17, 0.07}, roughness = 0.95, smooth = true},
+  dirt    = {color = {0.20, 0.15, 0.10}, roughness = 0.97, smooth = true},
+  lane    = {color = {0.16, 0.12, 0.09}, roughness = 0.98},
+  cobbleA = {color = {0.34, 0.32, 0.30}, roughness = 0.8},
+  cobbleB = {color = {0.27, 0.26, 0.26}, roughness = 0.85},
+  cobbleC = {color = {0.38, 0.34, 0.29}, roughness = 0.8},
+  water   = {color = {0.03, 0.07, 0.10}, roughness = 0.04, metallic = 0.6, smooth = true},
+  reed    = {color = {0.2, 0.25, 0.08}, roughness = 0.9},
+  plaster = {color = {0.72, 0.64, 0.50}, roughness = 0.92},
+  plasterB = {color = {0.62, 0.50, 0.36}, roughness = 0.92},
+  plasterC = {color = {0.66, 0.66, 0.62}, roughness = 0.92},
+  timber  = {color = {0.12, 0.075, 0.045}, roughness = 0.8},
+  timberL = {color = {0.24, 0.15, 0.085}, roughness = 0.8},
+  stone   = {color = {0.42, 0.40, 0.37}, roughness = 0.85},
+  stoneD  = {color = {0.26, 0.25, 0.25}, roughness = 0.88},
+  tileA   = {color = {0.46, 0.18, 0.11}, roughness = 0.7},
+  tileB   = {color = {0.55, 0.27, 0.14}, roughness = 0.62},
+  tileC   = {color = {0.32, 0.28, 0.25}, roughness = 0.75},
+  tileD   = {color = {0.20, 0.22, 0.26}, roughness = 0.45},
+  tileE   = {color = {0.40, 0.22, 0.14}, roughness = 0.8},
+  thatch  = {color = {0.50, 0.40, 0.20}, roughness = 1.0},
+  thatchB = {color = {0.38, 0.30, 0.16}, roughness = 1.0},
+  thatchD = {color = {0.27, 0.20, 0.10}, roughness = 1.0},
+  char    = {color = {0.025, 0.022, 0.02}, roughness = 0.95},
+  ember   = {color = {0.6, 0.12, 0.03}, emission = {1.0, 0.30, 0.05}, strength = 5, sample_light = false},
+  glowW   = {color = {1.0, 0.7, 0.35}, emission = {1.0, 0.62, 0.28}, strength = 5, sample_light = false},
+  glowStainA = {color = {0.9, 0.3, 0.2}, emission = {0.95, 0.25, 0.15}, strength = 3, sample_light = false},
+  glowStainB = {color = {0.3, 0.5, 0.9}, emission = {0.25, 0.45, 0.95}, strength = 2.5, sample_light = false},
+  paneD   = {color = {0.03, 0.04, 0.06}, roughness = 0.08, metallic = 0.5},
+  door    = {color = {0.16, 0.1, 0.055}, roughness = 0.85},
+  iron    = {color = {0.07, 0.07, 0.08}, metallic = 0.7, roughness = 0.5},
+  barrel  = {color = {0.28, 0.17, 0.085}, roughness = 0.8},
+  barrelA = {color = {0.5, 0.15, 0.1}, roughness = 0.8},
+  hay     = {color = {0.55, 0.42, 0.18}, roughness = 1.0},
+  bannerR = {color = {0.6, 0.08, 0.06}, roughness = 0.9},
+  clothR  = {color = {0.55, 0.1, 0.07}, roughness = 0.95},
+  clothY  = {color = {0.62, 0.45, 0.12}, roughness = 0.95},
+  clothB  = {color = {0.12, 0.2, 0.45}, roughness = 0.95},
+  bark    = {color = {0.10, 0.07, 0.05}, roughness = 0.95},
+  leaves  = {color = {0.07, 0.15, 0.05}, roughness = 0.9, smooth = true},
+  leavesB = {color = {0.22, 0.17, 0.05}, roughness = 0.9, smooth = true},
+  pine    = {color = {0.04, 0.09, 0.05}, roughness = 0.95},
+  -- fire
+  fireHeart = {color = {1, 0.6, 0.2}, emission = {1.0, 0.55, 0.14}, strength = 7, smooth = true},
+  fireCore  = {color = {1, 0.7, 0.3}, emission = {1.0, 0.64, 0.2}, strength = 5.5, smooth = true},
+  fireMid   = {color = {1, 0.4, 0.1}, emission = {1.0, 0.38, 0.06}, strength = 3.0, smooth = true},
+  fireDeep  = {color = {0.6, 0.1, 0.03}, emission = {1.0, 0.12, 0.02}, strength = 0.9, sample_light = false, smooth = true, opacity = 0.5},
+  fireOut   = {color = {1, 0.25, 0.05}, emission = {1.0, 0.2, 0.03}, strength = 2.0, sample_light = false, smooth = true, opacity = 0.6},
+  fireLight = {color = {1, 0.5, 0.15}, emission = {1.0, 0.45, 0.1}, strength = 22, smooth = true},
+  emberBit  = {color = {1, 0.4, 0.1}, emission = {1.0, 0.4, 0.06}, strength = 6, sample_light = false},
+  smoke     = {color = {0.16, 0.14, 0.13}, roughness = 1.0, opacity = 0.035, emission = {0.30, 0.26, 0.24}, strength = 0.5, sample_light = false, smooth = true},
+  smokeD    = {color = {0.10, 0.07, 0.05}, roughness = 1.0, opacity = 0.07, emission = {0.9, 0.35, 0.10}, strength = 0.35, sample_light = false, smooth = true},
+  -- dragon
+  dskin   = {color = {0.025, 0.045, 0.03}, roughness = 0.5, metallic = 0.1, smooth = true},
+  dbelly  = {color = {0.32, 0.21, 0.10}, roughness = 0.55, smooth = true},
+  scaleA  = {color = {0.03, 0.065, 0.04}, roughness = 0.34, metallic = 0.22},
+  scaleB  = {color = {0.05, 0.085, 0.05}, roughness = 0.42, metallic = 0.2},
+  scaleC  = {color = {0.025, 0.05, 0.05}, roughness = 0.3, metallic = 0.25},
+  scaleBronze = {color = {0.55, 0.30, 0.12}, roughness = 0.3, metallic = 0.9},
+  spineM  = {color = {0.45, 0.26, 0.10}, roughness = 0.35, metallic = 0.7},
+  bellyPlate = {color = {0.55, 0.38, 0.16}, roughness = 0.5, metallic = 0.3},
+  horn    = {color = {0.13, 0.09, 0.06}, roughness = 0.35, metallic = 0.3, smooth = true},
+  tooth   = {color = {0.82, 0.78, 0.66}, roughness = 0.3, smooth = true},
+  claw    = {color = {0.10, 0.08, 0.07}, roughness = 0.3, metallic = 0.3, smooth = true},
+  eye     = {color = {1.0, 0.55, 0.1}, emission = {1.0, 0.5, 0.08}, strength = 9, sample_light = false, smooth = true},
+  pupil   = {color = {0.0, 0.0, 0.0}, roughness = 0.2},
+  throat  = {color = {1.0, 0.5, 0.1}, emission = {1.0, 0.45, 0.08}, strength = 40, smooth = true},
+  palate  = {color = {0.5, 0.1, 0.05}, emission = {1.0, 0.25, 0.04}, strength = 4, sample_light = false},
+  tongue  = {color = {0.5, 0.07, 0.06}, roughness = 0.4, emission = {0.9, 0.2, 0.05}, strength = 1.5, sample_light = false, smooth = true},
+  wingbone = {color = {0.16, 0.11, 0.07}, roughness = 0.38, metallic = 0.35, smooth = true},
+  membrane = {color = {0.20, 0.07, 0.04}, roughness = 0.6, emission = {0.9, 0.25, 0.05}, strength = 0.10, sample_light = false, opacity = 0.93, sss = 0.6},
+  membraneD = {color = {0.07, 0.025, 0.02}, roughness = 0.6, emission = {0.9, 0.2, 0.04}, strength = 0.04, sample_light = false, opacity = 0.96, sss = 0.6},
+}
+local SKIN = {dskin = true, dbelly = true, horn = true, tooth = true, claw = true, tongue = true, wingbone = true, membrane = true, membraneD = true}
+for name, b in pairs(H.batches) do
+  local mt = MAT[name]
+  if mt then skin(SKIN[name] or false); material(mt); b:build() else print("no material for batch " .. name) end
+end
+skin(false)
+
+camera{eye = {30, 15, 66}, target = {2, 18, -8}, lens = 32, fstop = 9, focus = 82}
+world{preset = "Dusk", strength = 2.0, rotation = 159, sun_elevation = 4, sun_azimuth = -111, sun_strength = 4.0, exposure = 1.1}

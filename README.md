@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/media/banner.png" alt="Leorix: a path-traced floating island, the viewport showing the same scene and a weight-painted limb" width="100%">
+  <img src="docs/images/hero_dragon.png" alt="A rigged dragon breathing fire onto a medieval village at dusk, modelled, rigged and path-traced in Leorix" width="100%">
 </p>
 
 <p align="center">
@@ -24,6 +24,10 @@
 </p>
 
 <br>
+
+<p align="center">
+  <img src="docs/media/banner.png" alt="Leorix: a path-traced floating island, the viewport showing the same scene and a weight-painted limb" width="100%">
+</p>
 
 <p align="center">
   <img src="docs/media/viewport-turntable.gif" alt="Turntable of a Lua-built floating island in the Leorix viewport, material preview" width="840">
