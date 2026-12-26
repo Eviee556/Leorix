@@ -1,6 +1,7 @@
 #include "app/RigPanel.h"
 #include "app/Theme.h"
 #include "imgui.h"
+#include "app/Widgets.h"
 #include <algorithm>
 #include <cfloat>
 
@@ -85,7 +86,7 @@ int BoneConstraintsUI(const Armature& arm, int self, Bone& b, const std::functio
     for (int ci = 0; ci < (int)b.constraints.size(); ++ci) {
         BoneConstraint& c = b.constraints[ci];
         ImGui::PushID(ci);
-        if (ImGui::Checkbox("##on", &c.enabled)) result = 2;
+        if (lx::Checkbox("##on", &c.enabled)) result = 2;
         ImGui::SameLine(); ImGui::TextUnformatted(ConstraintTypeName(c.type));
         ImGui::SameLine(ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - 24.0f);
         if (ImGui::SmallButton("x")) remove = ci;
@@ -94,14 +95,14 @@ int BoneConstraintsUI(const Armature& arm, int self, Bone& b, const std::functio
             case BoneConstraint::TrackTo:
             case BoneConstraint::IK:
                 if (!boneCombo("Target", c.target, "(point)") && !objectCombo("Object", c.targetObject)) {
-                    live(ImGui::DragFloat3("Point", &c.point.x, 0.01f, 0, 0, "%.3f m"));
+                    live(lx::DragFloat3("Point", &c.point.x, 0.01f, 0, 0, "%.3f m"));
                     track("Move Constraint Target");
                 }
                 if (c.type == BoneConstraint::IK) {
                     if (b.parent < 0) ImGui::TextDisabled("IK needs a parent bone: it bends this bone and its parent.");
-                    if (ImGui::Checkbox("Pole", &c.usePole)) result = 2;
+                    if (lx::Checkbox("Pole", &c.usePole)) result = 2;
                     if (c.usePole && !boneCombo("Pole bone", c.poleTarget, "(point)") && !objectCombo("Pole object", c.poleObject)) {
-                        live(ImGui::DragFloat3("Pole point", &c.polePoint.x, 0.01f, 0, 0, "%.3f m"));
+                        live(lx::DragFloat3("Pole point", &c.polePoint.x, 0.01f, 0, 0, "%.3f m"));
                         track("Move Pole");
                     }
                 }
@@ -115,10 +116,10 @@ int BoneConstraintsUI(const Armature& arm, int self, Bone& b, const std::functio
                 float* hi = &c.maxRot.x;
                 for (int a = 0; a < 3; ++a) {
                     ImGui::PushID(a);
-                    if (ImGui::Checkbox(axes[a], &c.limit[a])) result = 2;
+                    if (lx::Checkbox(axes[a], &c.limit[a])) result = 2;
                     ImGui::SameLine();
                     float deg[2] = {lo[a] * kDeg, hi[a] * kDeg};
-                    if (ImGui::DragFloat2("min / max", deg, 0.5f, -180.0f, 180.0f, "%.1f deg")) {
+                    if (lx::DragFloat2("min / max", deg, 0.5f, -180.0f, 180.0f, "%.1f deg")) {
                         lo[a] = deg[0] / kDeg; hi[a] = deg[1] / kDeg;
                         result = std::max(result, 1);
                     }

@@ -5,6 +5,7 @@
 #include "app/Theme.h"
 #include "anim/ArmatureLink.h"
 #include "imgui.h"
+#include "app/Widgets.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -258,27 +259,27 @@ void App::WeightSettingsUI() {
         static const char* kModes[] = {"Add", "Subtract", "Replace", "Smooth", "Blur", "Average", "Sharpen", "Multiply"};
         ImGui::Combo("Brush", &weightPaint.mode, kModes, 8);
     } else if (weightPaint.tool == 2) {
-        ImGui::Checkbox("Radial", &weightPaint.gradientRadial);
+        lx::Checkbox("Radial", &weightPaint.gradientRadial);
         ImGui::SetItemTooltip("Drag from where the weight is full to where it fades to zero");
     }
-    ImGui::SliderFloat(weightPaint.mode == 7 && weightPaint.tool == 0 ? "Factor" : "Weight", &weightPaint.value, 0.0f, 1.0f, "%.2f");
-    ImGui::SliderFloat("Radius", &weightPaint.brush.radiusPx, 2.0f, 400.0f, "%.0f px");
-    ImGui::SliderFloat("Strength", &weightPaint.brush.strength, 0.0f, 1.0f, "%.2f");
-    ImGui::SliderFloat("Hardness", &weightPaint.brush.hardness, 0.0f, 0.99f, "%.2f");
+    lx::SliderFloat(weightPaint.mode == 7 && weightPaint.tool == 0 ? "Factor" : "Weight", &weightPaint.value, 0.0f, 1.0f, "%.2f");
+    lx::SliderFloat("Radius", &weightPaint.brush.radiusPx, 2.0f, 400.0f, "%.0f px");
+    lx::SliderFloat("Strength", &weightPaint.brush.strength, 0.0f, 1.0f, "%.2f");
+    lx::SliderFloat("Hardness", &weightPaint.brush.hardness, 0.0f, 0.99f, "%.2f");
     static const char* kCurves[] = {"Smooth", "Smoother", "Sphere", "Root", "Sharp", "Linear", "Sharper", "Inverse Square", "Constant"};
     ImGui::Combo("Falloff", &weightPaint.brush.falloffCurve, kCurves, 9);
-    ImGui::Checkbox("X Mirror", &weightPaint.mirrorX);
+    lx::Checkbox("X Mirror", &weightPaint.mirrorX);
     ImGui::SetItemTooltip("Also paints the other side, on the matching .L/.R bone");
     ImGui::SameLine();
-    ImGui::Checkbox("Accumulate", &weightPaint.accumulate);
+    lx::Checkbox("Accumulate", &weightPaint.accumulate);
     ImGui::SetItemTooltip("Off: one stroke can't push a vertex further than a single pass of the brush");
-    ImGui::Checkbox("Front Faces Only", &weightPaint.frontOnly);
+    lx::Checkbox("Front Faces Only", &weightPaint.frontOnly);
     ImGui::SameLine();
-    ImGui::Checkbox("Auto Normalize", &weightPaint.autoNormalize);
+    lx::Checkbox("Auto Normalize", &weightPaint.autoNormalize);
     ImGui::SetItemTooltip("Keep every vertex's weights adding up to 1 (locked bones stay as they are)");
-    ImGui::Checkbox("Zero Weights Black", &weightPaint.zeroBlack);
+    lx::Checkbox("Zero Weights Black", &weightPaint.zeroBlack);
     ImGui::SameLine();
-    ImGui::Checkbox("Contours", &weightPaint.contours);
+    lx::Checkbox("Contours", &weightPaint.contours);
 
     if (CollapseHeader("Bones", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::InputTextWithHint("##bonefilter", "Search bones", weightPaint.boneFilter, sizeof weightPaint.boneFilter);
@@ -288,7 +289,7 @@ void App::WeightSettingsUI() {
                 if (!Contains(bones[i].name, weightPaint.boneFilter)) continue;
                 ImGui::PushID(i);
                 bool locked = bones[i].weightLocked;
-                if (ImGui::Checkbox("##lock", &locked)) {
+                if (lx::Checkbox("##lock", &locked)) {
                     const uint32_t id = src->id;
                     const bool was = !locked;
                     undoStack.Push(locked ? "Lock Bone Weights" : "Unlock Bone Weights",
@@ -310,7 +311,7 @@ void App::WeightSettingsUI() {
     }
 
     if (CollapseHeader("Weight Tools")) {
-        ImGui::Checkbox("All Bones", &weightPaint.allBones);
+        lx::Checkbox("All Bones", &weightPaint.allBones);
         ImGui::SetItemTooltip("Off: the operations below work on the active bone only");
         const bool all = weightPaint.allBones;
         const int bone = all ? -1 : activeBone;
@@ -323,8 +324,8 @@ void App::WeightSettingsUI() {
         ImGui::SameLine();
         if (ImGui::Button("Mirror L > R")) WeightOp("Mirror Weights", [&](Armature& a) { return MirrorWeights(a, o->mesh.positions, bone); });
 
-        ImGui::DragFloat("Offset", &weightPaint.levelsOffset, 0.01f, -1.0f, 1.0f, "%.2f");
-        ImGui::DragFloat("Gain", &weightPaint.levelsGain, 0.01f, 0.0f, 10.0f, "%.2f");
+        lx::DragFloat("Offset", &weightPaint.levelsOffset, 0.01f, -1.0f, 1.0f, "%.2f");
+        lx::DragFloat("Gain", &weightPaint.levelsGain, 0.01f, 0.0f, 10.0f, "%.2f");
         if (ImGui::Button("Levels"))
             WeightOp("Weight Levels", [&](Armature& a) { return LevelsWeights(a, bone, weightPaint.levelsOffset, weightPaint.levelsGain, norm); });
 
@@ -332,27 +333,27 @@ void App::WeightSettingsUI() {
         if (ImGui::Button("Clamp"))
             WeightOp("Clamp Weights", [&](Armature& a) { return ClampWeights(a, bone, weightPaint.clampLo, weightPaint.clampHi, norm); });
 
-        ImGui::SliderInt("Iterations", &weightPaint.smoothIter, 1, 20);
-        ImGui::SliderFloat("Factor##smooth", &weightPaint.smoothFactor, 0.0f, 1.0f, "%.2f");
-        ImGui::SliderFloat("Expand", &weightPaint.smoothExpand, -1.0f, 1.0f, "%.2f");
+        lx::SliderInt("Iterations", &weightPaint.smoothIter, 1, 20);
+        lx::SliderFloat("Factor##smooth", &weightPaint.smoothFactor, 0.0f, 1.0f, "%.2f");
+        lx::SliderFloat("Expand", &weightPaint.smoothExpand, -1.0f, 1.0f, "%.2f");
         if (ImGui::Button("Smooth"))
             WeightOp("Smooth Weights", [&](Armature& a) {
                 return SmoothWeights(a, o->mesh.tris, bone, weightPaint.smoothIter, weightPaint.smoothFactor, weightPaint.smoothExpand, norm);
             });
 
-        ImGui::SliderInt("Steps", &weightPaint.quantizeSteps, 1, 20);
+        lx::SliderInt("Steps", &weightPaint.quantizeSteps, 1, 20);
         if (ImGui::Button("Quantize"))
             WeightOp("Quantize Weights", [&](Armature& a) { return QuantizeWeights(a, bone, weightPaint.quantizeSteps, norm); });
         ImGui::EndDisabled();
 
-        ImGui::SliderInt("Max Influences", &weightPaint.limitTotal, 1, 4);
+        lx::SliderInt("Max Influences", &weightPaint.limitTotal, 1, 4);
         if (ImGui::Button("Limit Total")) WeightOp("Limit Total Weights", [&](Armature& a) { return LimitTotalWeights(a, weightPaint.limitTotal); });
         ImGui::SameLine();
         if (ImGui::Button("Normalize All")) WeightOp("Normalize All Weights", [](Armature& a) { return NormalizeAllWeights(a); });
         ImGui::SameLine();
         if (ImGui::Button("Clean")) WeightOp("Clean Weights", [](Armature& a) { return CleanWeights(a, 0.01f); });
 
-        ImGui::SliderFloat("Assign Value", &weightPaint.assignValue, 0.0f, 1.0f, "%.2f");
+        lx::SliderFloat("Assign Value", &weightPaint.assignValue, 0.0f, 1.0f, "%.2f");
         ImGui::BeginDisabled(activeBone < 0 || o->selVerts.empty());
         if (ImGui::Button("Assign to Selected")) {
             std::vector<uint32_t> verts(o->selVerts.begin(), o->selVerts.end());

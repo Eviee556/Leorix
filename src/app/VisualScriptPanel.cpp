@@ -3,6 +3,7 @@
 #include "app/App.h"
 #include "app/Theme.h"
 #include "imgui.h"
+#include "app/Widgets.h"
 #include <SDL3/SDL_dialog.h>
 #include <cmath>
 #include <fstream>
@@ -97,7 +98,7 @@ void App::VisualScriptingPanel() {
     if (ImGui::Button("Open", ImVec2(70, 34))) SDL_ShowOpenFileDialog(OnBlocksOpen, this, window, kBlocksFilter, 1, nullptr, false);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Opens blocks you saved before. Your current blocks are replaced.");
     ImGui::SameLine();
-    ImGui::Checkbox("Update every frame", &visualLive);
+    lx::Checkbox("Update every frame", &visualLive);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Rebuilds the model whenever the timeline moves, so Time blocks animate.\nPress Build it! once, then Play on the timeline.");
     ImGui::SameLine();
     ImGui::BeginGroup();
@@ -204,7 +205,7 @@ void App::VisualScriptingPanel() {
             ImGui::PushID(i);
             if (visualGraph.WireInto(b.id, i)) ImGui::Text("%s  (plugged in)", in.label);
             else if (in.kind == WireKind::Shape) ImGui::TextDisabled("%s: plug a shape in", in.label);
-            else ImGui::DragFloat(in.label, &b.values[i], (in.max - in.min) / 400.0f, in.min, in.max, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            else lx::DragFloat(in.label, &b.values[i], (in.max - in.min) / 400.0f, in.min, in.max, "%.2f", ImGuiSliderFlags_AlwaysClamp);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", in.help);
             ImGui::PopID();
         }

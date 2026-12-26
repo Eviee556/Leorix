@@ -3,6 +3,7 @@
 #include "app/App.h"
 #include "app/Theme.h"
 #include "imgui.h"
+#include "app/Widgets.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -94,7 +95,7 @@ void App::PhysicsPanel() {
     } else {
         RigidBody& rb = o->rigidBody;
         bool en = rb.enabled;
-        if (ImGui::Checkbox("Rigid Body", &en)) { PhysSnap b = Settings(o); rb.enabled = en; record(en ? "Add Rigid Body" : "Remove Rigid Body", std::move(b)); }
+        if (lx::Checkbox("Rigid Body", &en)) { PhysSnap b = Settings(o); rb.enabled = en; record(en ? "Add Rigid Body" : "Remove Rigid Body", std::move(b)); }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Let this object fall, collide and bounce when you bake. Cloth also collides with it.");
         if (rb.enabled) {
             int type = rb.passive ? 1 : 0;
@@ -106,10 +107,10 @@ void App::PhysicsPanel() {
             if (ImGui::Combo("Shape", &shape, shapes, 3)) { PhysSnap b = Settings(o); rb.shape = (RigidShape)shape; record("Rigid Body Shape", std::move(b)); }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Box and Sphere fit the object's bounds; Convex Hull wraps its outer points");
             ImGui::BeginDisabled(rb.passive);
-            ImGui::DragFloat("Mass (kg)", &rb.mass, 0.05f, 0.001f, 1e6f, "%.3f", ImGuiSliderFlags_AlwaysClamp); track("Rigid Body Mass");
+            lx::DragFloat("Mass (kg)", &rb.mass, 0.05f, 0.001f, 1e6f, "%.3f", ImGuiSliderFlags_AlwaysClamp); track("Rigid Body Mass");
             ImGui::EndDisabled();
-            ImGui::SliderFloat("Friction", &rb.friction, 0.0f, 2.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Rigid Body Friction");
-            ImGui::SliderFloat("Bounciness", &rb.bounciness, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Rigid Body Bounciness");
+            lx::SliderFloat("Friction", &rb.friction, 0.0f, 2.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Rigid Body Friction");
+            lx::SliderFloat("Bounciness", &rb.bounciness, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Rigid Body Bounciness");
             if (rb.Baked())
                 ImGui::TextDisabled("Baked: frames %d - %d", rb.cacheStart, rb.cacheStart + (int)rb.cache.size() - 1);
         }
@@ -117,15 +118,15 @@ void App::PhysicsPanel() {
         SectionHeader("Cloth");
         Cloth& cl = o->cloth;
         bool ce = cl.enabled;
-        if (ImGui::Checkbox("Cloth", &ce)) { PhysSnap b = Settings(o); cl.enabled = ce; record(ce ? "Add Cloth" : "Remove Cloth", std::move(b)); }
+        if (lx::Checkbox("Cloth", &ce)) { PhysSnap b = Settings(o); cl.enabled = ce; record(ce ? "Add Cloth" : "Remove Cloth", std::move(b)); }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Make this mesh hang, drape and fold like fabric when you bake");
         if (cl.enabled) {
-            ImGui::DragFloat("Cloth Mass (kg)", &cl.mass, 0.01f, 0.001f, 1e6f, "%.3f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Mass");
-            ImGui::SliderFloat("Stretch Stiffness", &cl.stretch, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Stretch");
-            ImGui::SliderFloat("Bend Stiffness", &cl.bend, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Bend");
-            ImGui::SliderFloat("Damping", &cl.damping, 0.0f, 0.99f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Damping");
-            ImGui::SliderFloat("Cloth Friction", &cl.friction, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Friction");
-            ImGui::DragFloat("Thickness (m)", &cl.thickness, 0.001f, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Thickness");
+            lx::DragFloat("Cloth Mass (kg)", &cl.mass, 0.01f, 0.001f, 1e6f, "%.3f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Mass");
+            lx::SliderFloat("Stretch Stiffness", &cl.stretch, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Stretch");
+            lx::SliderFloat("Bend Stiffness", &cl.bend, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Bend");
+            lx::SliderFloat("Damping", &cl.damping, 0.0f, 0.99f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Damping");
+            lx::SliderFloat("Cloth Friction", &cl.friction, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Friction");
+            lx::DragFloat("Thickness (m)", &cl.thickness, 0.001f, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp); track("Cloth Thickness");
             ImGui::Text("Pinned vertices: %d", (int)cl.pins.size());
             if (ImGui::Button("Pin Top Edge")) { PhysSnap b = Settings(o); int n = PinClothTop(*o); record("Pin Cloth", std::move(b)); ShowStatus("Pinned " + std::to_string(n) + " vertices"); }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Hold the highest vertices in place, like a curtain on its rail");
@@ -156,7 +157,7 @@ void App::PhysicsPanel() {
     SectionHeader("Simulation (whole scene)");
     ImGui::DragIntRange2("Frames", &physics.frameStart, &physics.frameEnd, 1, 1, kMaxBakeFrames);
     physics.frameEnd = std::max(physics.frameEnd, physics.frameStart);
-    ImGui::DragFloat3("Gravity", &physics.gravity.x, 0.05f, -100, 100, "%.2f");
+    lx::DragFloat3("Gravity", &physics.gravity.x, 0.05f, -100, 100, "%.2f");
     physics.fps = playback.fps;
     if (ImGui::Button("Bake")) {
         PhysSnap before = Snapshot(scene);

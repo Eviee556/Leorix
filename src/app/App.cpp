@@ -3,6 +3,7 @@
 #include "tools/Snap.h"
 #include "app/Icons.h"
 #include "imgui.h"
+#include "app/Widgets.h"
 #include "imgui_internal.h"   // DockBuilder + viewport side bars
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -456,7 +457,7 @@ void App::MenuBar() {
             ImGui::Combo("Snap To", &snapMode, [](void*, int i) { return SnapToName((SnapTo)i); }, nullptr, (int)SnapTo::Count);
             ImGui::TextDisabled("Rotate snaps to 15 deg (Shift 5), scale to 0.1");
             ImGui::SetNextItemWidth(160);
-            ImGui::SliderFloat("Increment", &snapIncrement, 0.01f, 2.0f, "%.2f m");
+            lx::SliderFloat("Increment", &snapIncrement, 0.01f, 2.0f, "%.2f m");
             ImGui::EndMenu();
         }
         ImGui::Separator();
@@ -772,9 +773,9 @@ void App::ToolOptionsPanel() {
         DrawIcon(ImGui::GetWindowDrawList(), t.icon, ImVec2(ImGui::GetCursorScreenPos().x + 9, ImGui::GetCursorScreenPos().y + 9), 18, ImGui::GetColorU32(kAccent));
         ImGui::Dummy(ImVec2(20, 18)); ImGui::SameLine();
         ImGui::TextColored(kAccent, "%s", t.name ? t.name : "");
-        ImGui::SliderFloat("Size", &brushSize, 1, 300, "%.0f px");
-        ImGui::SliderFloat("Opacity", &brushOpacity, 1, 100, "%.0f%%");
-        ImGui::SliderFloat("Hardness", &brushHardness, 0, 100, "%.0f%%");
+        lx::SliderFloat("Size", &brushSize, 1, 300, "%.0f px");
+        lx::SliderFloat("Opacity", &brushOpacity, 1, 100, "%.0f%%");
+        lx::SliderFloat("Hardness", &brushHardness, 0, 100, "%.0f%%");
     }
     ImGui::End();
 }
@@ -815,13 +816,13 @@ void App::LayersPanel() {
 
     if (Layer* l = m->Active()) {
         ImGui::PushItemWidth(-80.0f);
-        if (ImGui::SliderFloat("Opacity", &l->opacity, 0.0f, 100.0f, "%.0f%%")) m->dirty.Whole(m->width, m->height);
+        if (lx::SliderFloat("Opacity", &l->opacity, 0.0f, 100.0f, "%.0f%%")) m->dirty.Whole(m->width, m->height);
         const char* blends[(int)Blend::Count];
         for (int i = 0; i < (int)Blend::Count; ++i) blends[i] = BlendName((Blend)i);
         int bi = (int)l->blend;
         if (ImGui::Combo("Blend", &bi, blends, (int)Blend::Count)) { l->blend = (Blend)bi; m->dirty.Whole(m->width, m->height); }
         ImGui::PopItemWidth();
-        ImGui::Checkbox("Lock", &l->locked);
+        lx::Checkbox("Lock", &l->locked);
     }
     ImGui::Separator();
 
@@ -830,7 +831,7 @@ void App::LayersPanel() {
     for (int i = (int)m->layers.size() - 1; i >= 0; --i) {
         Layer& l = m->layers[i];
         ImGui::PushID(i);
-        if (ImGui::Checkbox("##vis", &l.visible)) m->dirty.Whole(m->width, m->height);
+        if (lx::Checkbox("##vis", &l.visible)) m->dirty.Whole(m->width, m->height);
         ImGui::SameLine();
         char label[160];
         std::snprintf(label, sizeof(label), "%s%s##layer", l.name.c_str(), l.locked ? "  (locked)" : "");
@@ -1071,16 +1072,16 @@ void App::RenderSettingsPanel() {
     ImGui::Combo("View transform", &render.colorTransform, transforms, IM_COUNTOF(transforms));
 
     Section("Sampling");
-    ImGui::SliderInt("Samples", &render.samples, 1, 8192, "%d", ImGuiSliderFlags_Logarithmic);
-    ImGui::SliderInt("Max bounces", &render.maxBounces, 1, 32);
-    ImGui::Checkbox("Adaptive sampling", &render.adaptiveSampling);
-    ImGui::Checkbox("Denoise (Open Image Denoise)", &render.denoise);
+    lx::SliderInt("Samples", &render.samples, 1, 8192, "%d", ImGuiSliderFlags_Logarithmic);
+    lx::SliderInt("Max bounces", &render.maxBounces, 1, 32);
+    lx::Checkbox("Adaptive sampling", &render.adaptiveSampling);
+    lx::Checkbox("Denoise (Open Image Denoise)", &render.denoise);
 
     Section("Camera");
-    ImGui::SliderFloat("Focal length", &render.focalLengthMm, 10.0f, 300.0f, "%.0f mm");
-    ImGui::Checkbox("Depth of field", &render.depthOfField);
+    lx::SliderFloat("Focal length", &render.focalLengthMm, 10.0f, 300.0f, "%.0f mm");
+    lx::Checkbox("Depth of field", &render.depthOfField);
     ImGui::BeginDisabled(!render.depthOfField);
-    ImGui::SliderFloat("f-stop", &render.fStop, 0.95f, 22.0f, "f/%.1f", ImGuiSliderFlags_Logarithmic);
+    lx::SliderFloat("f-stop", &render.fStop, 0.95f, 22.0f, "f/%.1f", ImGuiSliderFlags_Logarithmic);
     ImGui::EndDisabled();
 
     ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();

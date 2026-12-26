@@ -14,6 +14,7 @@ All notable changes to Leorix Native are listed here. The format follows
 - `--screenshot` can now open a `.leorix` project with `--open`, and takes `--orbit-degrees`, `--pitch-degrees` and `--distance` to place the viewport camera.
 
 ### Changed
+- Sliders, drag values and tick boxes use new custom widgets (`app/Widgets.cpp`): a hairline row with the label left and the value right-aligned, a 2px track with a filled segment and a square notch, and a square tick box. Double-click now types a value as well as Ctrl+click. Ranges, formats and undo behaviour are unchanged.
 - glTF files now name `Leorix Native` as their generator.
 - README rewritten with a banner, animated clips and a pipeline diagram; the media and the scripts used to make it are in `docs/media`.
 

@@ -52,6 +52,17 @@
   </tr>
 </table>
 
+## Controls
+
+<p align="center">
+  <img src="docs/media/sliders.png" alt="Leorix sliders: a hairline row per value with the label on the left, the value on the right and a thin track with a square notch underneath" width="840">
+</p>
+
+Every slider, drag value and tick box uses one set of widgets: a hairline row with the label on the left, the
+value on the right, and a 2px track along the bottom with a filled segment and a square notch. Drag to change a
+value, Ctrl+click or double-click to type one, and hold Alt while dragging a drag value for fine steps. Ranges, number formats and
+logarithmic scales are unchanged. The code is in `src/app/Widgets.cpp`.
+
 ## Built for game production
 
 Leorix is meant for the asset side of a game pipeline: build a prop or a character, rig it, animate it,

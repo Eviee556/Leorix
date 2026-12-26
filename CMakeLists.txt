@@ -113,6 +113,7 @@ add_executable(leorix
   src/core/Undo.cpp
   src/viewport/Viewport3D.cpp
   src/app/Theme.cpp
+  src/app/Widgets.cpp
   src/app/App.cpp
   src/app/App3D.cpp
   src/app/Icons.cpp

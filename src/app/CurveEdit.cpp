@@ -4,6 +4,7 @@
 #include "app/App.h"
 #include "app/Theme.h"
 #include "imgui.h"
+#include "app/Widgets.h"
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -162,16 +163,16 @@ void App::CurveSettingsUI() {
         if (ImGui::IsItemDeactivatedAfterEdit()) PushCurveUndo(label, o, startCurve, startMesh, true);
     };
     bool cyc = o->curve.cyclic;
-    if (ImGui::Checkbox("Cyclic", &cyc)) {
+    if (lx::Checkbox("Cyclic", &cyc)) {
         CurvePath bc = o->curve; Mesh bm = o->mesh;
         o->curve.cyclic = cyc;
         RebuildCurveMesh(*o);
         PushCurveUndo(cyc ? "Close Curve" : "Open Curve", o, bc, bm, true);
     }
-    track("Curve Resolution", ImGui::SliderInt("Resolution", &o->curve.resolution, 1, 64));
-    track("Bevel Depth", ImGui::DragFloat("Bevel Depth", &o->curve.bevelDepth, 0.005f, 0.0f, 10.0f, "%.3f"));
+    track("Curve Resolution", lx::SliderInt("Resolution", &o->curve.resolution, 1, 64));
+    track("Bevel Depth", lx::DragFloat("Bevel Depth", &o->curve.bevelDepth, 0.005f, 0.0f, 10.0f, "%.3f"));
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Radius of the tube swept along the curve; 0 shows only the path");
-    track("Bevel Resolution", ImGui::SliderInt("Bevel Resolution", &o->curve.bevelResolution, 0, 16));
+    track("Bevel Resolution", lx::SliderInt("Bevel Resolution", &o->curve.bevelResolution, 0, 16));
     {
         // Bevel profile: another curve's shape (its X/Z plane) swept along this one
         const CurvePath* prof = CurveProfile(*o);
@@ -209,10 +210,10 @@ void App::CurveSettingsUI() {
         }
     }
     if (o->curve.nurbs) {
-        track("NURBS Order", ImGui::SliderInt("Order", &o->curve.order, 2, 6));
+        track("NURBS Order", lx::SliderInt("Order", &o->curve.order, 2, 6));
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("2 = straight lines between points; higher = smoother and further from the points");
         bool ep = o->curve.endpoint;
-        if (ImGui::Checkbox("Endpoint", &ep)) {
+        if (lx::Checkbox("Endpoint", &ep)) {
             CurvePath bc = o->curve; Mesh bm = o->mesh;
             o->curve.endpoint = ep;
             o->curve.knots.clear();
@@ -222,7 +223,7 @@ void App::CurveSettingsUI() {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Make an open curve start and end exactly on its first and last points");
         if (!pts.empty()) {
             float w = o->curve.WeightAt(*pts.begin());
-            bool changed = ImGui::DragFloat("Weight", &w, 0.01f, 0.01f, 100.0f, "%.3f");
+            bool changed = lx::DragFloat("Weight", &w, 0.01f, 0.01f, 100.0f, "%.3f");
             if (changed) for (int i : pts) o->curve.weight[i] = std::max(w, 0.01f);
             track("NURBS Weight", changed);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("How strongly the selected points pull the curve towards them");
@@ -241,7 +242,7 @@ void App::CurveSettingsUI() {
     }
     if (!pts.empty()) {
         float r = o->curve.RadiusAt(*pts.begin());
-        bool changed = ImGui::DragFloat("Radius (taper)", &r, 0.01f, 0.0f, 20.0f, "%.2f");
+        bool changed = lx::DragFloat("Radius (taper)", &r, 0.01f, 0.0f, 20.0f, "%.2f");
         if (changed) for (int i : pts) o->curve.radius[i] = r;
         track("Curve Radius", changed);
     }

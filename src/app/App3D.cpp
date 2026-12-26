@@ -7,6 +7,7 @@
 #include "app/RigPanel.h"
 #include "anim/ArmatureLink.h"
 #include "imgui.h"
+#include "app/Widgets.h"
 #include "mesh/IO.h"
 #include "mesh/Primitives.h"
 #include "mesh/Unwrap.h"
@@ -114,8 +115,8 @@ void App::ViewportHeader3D() {
         IconButton("##xray", Icon::XRay, edit.xray, "Toggle X-ray (Alt+Z)", b);
         if (ImGui::IsItemClicked()) edit.xray = !edit.xray;
     } else if (mode3D == Mode3D::Sculpt) {
-        ImGui::SameLine(); ImGui::SetNextItemWidth(110); ImGui::SliderFloat("##radius", &sculpt.radiusPx, 1, 500, "Radius %.0f px");
-        ImGui::SameLine(); ImGui::SetNextItemWidth(110); ImGui::SliderFloat("##strength", &sculpt.strength, 0, 1, "Strength %.2f");
+        ImGui::SameLine(); ImGui::SetNextItemWidth(110); lx::SliderFloat("##radius", &sculpt.radiusPx, 1, 500, "Radius %.0f px");
+        ImGui::SameLine(); ImGui::SetNextItemWidth(110); lx::SliderFloat("##strength", &sculpt.strength, 0, 1, "Strength %.2f");
         ImGui::SameLine(); Toggle("X", &sculpt.symX); ImGui::SameLine(); Toggle("Y", &sculpt.symY); ImGui::SameLine(); Toggle("Z", &sculpt.symZ);
     } else if (mode3D == Mode3D::Retopology) {
         ImGui::SameLine();
@@ -533,22 +534,22 @@ void App::SculptSettingsUI() {
         sculpt.subtract = dir == 1;
         ImGui::SameLine(); ImGui::TextDisabled("(Ctrl inverts)");
     }
-    ImGui::SliderFloat("Radius", &sculpt.radiusPx, 1, 500, sculpt.radiusInSceneUnits ? "%.2f m" : "%.0f px");
-    ImGui::Checkbox("Radius in scene units", &sculpt.radiusInSceneUnits);
-    ImGui::SliderFloat("Strength", &sculpt.strength, 0, 1, "%.3f");
-    ImGui::SliderFloat("Hardness", &sculpt.hardness, 0, 1, "%.2f");
-    ImGui::SliderFloat("Normal Radius", &sculpt.normalRadius, 0, 1, "%.2f");
-    ImGui::SliderFloat("Auto-Smooth", &sculpt.autoSmooth, 0, 1, "%.2f");
-    ImGui::Checkbox("Front Faces Only", &sculpt.frontFacesOnly);
+    lx::SliderFloat("Radius", &sculpt.radiusPx, 1, 500, sculpt.radiusInSceneUnits ? "%.2f m" : "%.0f px");
+    lx::Checkbox("Radius in scene units", &sculpt.radiusInSceneUnits);
+    lx::SliderFloat("Strength", &sculpt.strength, 0, 1, "%.3f");
+    lx::SliderFloat("Hardness", &sculpt.hardness, 0, 1, "%.2f");
+    lx::SliderFloat("Normal Radius", &sculpt.normalRadius, 0, 1, "%.2f");
+    lx::SliderFloat("Auto-Smooth", &sculpt.autoSmooth, 0, 1, "%.2f");
+    lx::Checkbox("Front Faces Only", &sculpt.frontFacesOnly);
 
     const Icon ic = br.icon;
     bool planeBrush = ic == Icon::SculptClay || ic == Icon::SculptClayStrips || ic == Icon::SculptClayThumb || ic == Icon::SculptFlatten ||
                       ic == Icon::SculptFill || ic == Icon::SculptScrape || ic == Icon::SculptMultiScrape || ic == Icon::SculptPolish ||
                       ic == Icon::SculptPlanarTrim || ic == Icon::SculptLayer;
     if (planeBrush && CollapseHeader("Plane", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::SliderFloat("Plane Offset", &sculpt.planeOffset, -1, 1, "%.2f");
-        ImGui::Checkbox("Plane Trim", &sculpt.useTrim);
-        ImGui::BeginDisabled(!sculpt.useTrim); ImGui::SliderFloat("Trim Distance", &sculpt.planeTrim, 0, 1, "%.2f"); ImGui::EndDisabled();
+        lx::SliderFloat("Plane Offset", &sculpt.planeOffset, -1, 1, "%.2f");
+        lx::Checkbox("Plane Trim", &sculpt.useTrim);
+        ImGui::BeginDisabled(!sculpt.useTrim); lx::SliderFloat("Trim Distance", &sculpt.planeTrim, 0, 1, "%.2f"); ImGui::EndDisabled();
     }
     if ((ic == Icon::SculptCloth || ic == Icon::SculptClothFolds) && CollapseHeader("Cloth", ImGuiTreeNodeFlags_DefaultOpen)) {
         static const char* deform[] = {"Drag", "Push", "Pinch Point", "Pinch Perpendicular (Folds)", "Inflate", "Grab", "Expand", "Snake Hook"};
@@ -556,30 +557,30 @@ void App::SculptSettingsUI() {
         ImGui::Combo("Deformation", &sculpt.clothDeformation, deform, IM_COUNTOF(deform));
         static const char* ff[] = {"Radial", "Plane"};
         ImGui::Combo("Force Falloff", &sculpt.clothFalloff, ff, IM_COUNTOF(ff));
-        ImGui::SliderFloat("Mass", &sculpt.clothMass, 0.01f, 2.0f, "%.2f");
-        ImGui::SliderFloat("Damping", &sculpt.clothDamping, 0.0f, 1.0f, "%.3f");
+        lx::SliderFloat("Mass", &sculpt.clothMass, 0.01f, 2.0f, "%.2f");
+        lx::SliderFloat("Damping", &sculpt.clothDamping, 0.0f, 1.0f, "%.3f");
         static const char* area[] = {"Local", "Global", "Dynamic"};
         ImGui::Combo("Simulation Area", &sculpt.clothSimArea, area, IM_COUNTOF(area));
-        ImGui::Checkbox("Persistent", &sculpt.clothPersistent);
+        lx::Checkbox("Persistent", &sculpt.clothPersistent);
     }
     if (ic == Icon::SculptPose && CollapseHeader("Pose", ImGuiTreeNodeFlags_DefaultOpen)) {
         static const char* origin[] = {"Topology", "Face Sets", "Face Sets FK"};
         ImGui::Combo("Rotation Origins", &sculpt.poseOrigin, origin, IM_COUNTOF(origin));
-        ImGui::SliderInt("Segments", &sculpt.poseSegments, 1, 20);
-        ImGui::SliderInt("Smooth Iterations", &sculpt.poseSmooth, 0, 10);
+        lx::SliderInt("Segments", &sculpt.poseSegments, 1, 20);
+        lx::SliderInt("Smooth Iterations", &sculpt.poseSmooth, 0, 10);
     }
     if ((ic == Icon::SculptGrab || ic == Icon::SculptElastic) && CollapseHeader("Grab", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Checkbox("Grab Active Vertex", &sculpt.grabActiveVertex);
-        ImGui::Checkbox("Grab Silhouette", &sculpt.grabSilhouette);
+        lx::Checkbox("Grab Active Vertex", &sculpt.grabActiveVertex);
+        lx::Checkbox("Grab Silhouette", &sculpt.grabSilhouette);
     }
     if (ic == Icon::SculptSnakeHook && CollapseHeader("Snake Hook", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::SliderFloat("Rake", &sculpt.snakeRake, 0, 1, "%.2f");
-        ImGui::SliderFloat("Magnify / Pinch", &sculpt.snakePinch, 0, 1, "%.2f");
+        lx::SliderFloat("Rake", &sculpt.snakeRake, 0, 1, "%.2f");
+        lx::SliderFloat("Magnify / Pinch", &sculpt.snakePinch, 0, 1, "%.2f");
     }
     if (ic == Icon::SculptWrinkle && CollapseHeader("Wrinkle", ImGuiTreeNodeFlags_DefaultOpen))
-        ImGui::SliderFloat("Wrinkle Count", &sculpt.wrinkleCount, 1, 20, "%.0f");
+        lx::SliderFloat("Wrinkle Count", &sculpt.wrinkleCount, 1, 20, "%.0f");
     if (ic == Icon::SculptNoise && CollapseHeader("Noise", ImGuiTreeNodeFlags_DefaultOpen))
-        ImGui::SliderFloat("Noise Scale", &sculpt.noiseScale, 0.01f, 2.0f, "%.2f");
+        lx::SliderFloat("Noise Scale", &sculpt.noiseScale, 0.01f, 2.0f, "%.2f");
 
     if (ic == Icon::SculptCustomImage && CollapseHeader("Custom Image Brush", ImGuiTreeNodeFlags_DefaultOpen)) {
         if (brushImage.Loaded()) {
@@ -594,12 +595,12 @@ void App::SculptSettingsUI() {
         if (ImGui::Button(brushImage.Loaded() ? "Replace Image..." : "Import Image...", ImVec2(-1, 0))) RequestBrushImageImport();
         static const char* mapping[] = {"View Plane", "Area Plane", "Tiled", "Random", "Stencil"};
         ImGui::Combo("Mapping", &sculpt.imageMapping, mapping, IM_COUNTOF(mapping));
-        ImGui::SliderFloat("Angle", &sculpt.imageAngle, 0, 360, "%.0f deg");
-        ImGui::Checkbox("Random Angle", &sculpt.imageRandomAngle);
-        ImGui::SliderFloat("Scale", &sculpt.imageScale, 0.1f, 4.0f, "%.2f");
-        ImGui::SliderFloat("Mid-level", &sculpt.imageMidLevel, 0, 1, "%.2f");
-        ImGui::Checkbox("Invert", &sculpt.imageInvert);
-        ImGui::Checkbox("Show image in 2D viewport", &sculpt.showImageIn2D);
+        lx::SliderFloat("Angle", &sculpt.imageAngle, 0, 360, "%.0f deg");
+        lx::Checkbox("Random Angle", &sculpt.imageRandomAngle);
+        lx::SliderFloat("Scale", &sculpt.imageScale, 0.1f, 4.0f, "%.2f");
+        lx::SliderFloat("Mid-level", &sculpt.imageMidLevel, 0, 1, "%.2f");
+        lx::Checkbox("Invert", &sculpt.imageInvert);
+        lx::Checkbox("Show image in 2D viewport", &sculpt.showImageIn2D);
     }
 
     if (CollapseHeader("Falloff")) {
@@ -622,11 +623,11 @@ void App::SculptSettingsUI() {
     if (CollapseHeader("Stroke")) {
         static const char* methods[] = {"Space", "Dots", "Drag Dot", "Anchored", "Airbrush", "Line", "Curve"};
         ImGui::Combo("Stroke Method", &sculpt.strokeMethod, methods, IM_COUNTOF(methods));
-        ImGui::SliderFloat("Spacing", &sculpt.spacing, 0.01f, 5.0f, "%.2f");
-        ImGui::Checkbox("Stabilize Stroke", &sculpt.stabilize);
+        lx::SliderFloat("Spacing", &sculpt.spacing, 0.01f, 5.0f, "%.2f");
+        lx::Checkbox("Stabilize Stroke", &sculpt.stabilize);
         ImGui::BeginDisabled(!sculpt.stabilize);
-        ImGui::SliderFloat("Radius##stab", &sculpt.stabilizeRadius, 10, 200, "%.0f px");
-        ImGui::SliderFloat("Factor", &sculpt.stabilizeFactor, 0, 1, "%.2f");
+        lx::SliderFloat("Radius##stab", &sculpt.stabilizeRadius, 10, 200, "%.0f px");
+        lx::SliderFloat("Factor", &sculpt.stabilizeFactor, 0, 1, "%.2f");
         ImGui::EndDisabled();
     }
     if (CollapseHeader("Symmetry")) {
@@ -634,25 +635,25 @@ void App::SculptSettingsUI() {
         ImGui::Text("Lock");   ImGui::SameLine(110); Toggle("X##l", &sculpt.lockX, 32); ImGui::SameLine(); Toggle("Y##l", &sculpt.lockY, 32); ImGui::SameLine(); Toggle("Z##l", &sculpt.lockZ, 32);
     }
     if (CollapseHeader("Auto-Masking")) {
-        ImGui::Checkbox("Topology", &sculpt.maskTopology);
-        ImGui::Checkbox("Face Sets", &sculpt.maskFaceSets);
-        ImGui::Checkbox("Mesh Boundary", &sculpt.maskBoundary);
-        ImGui::Checkbox("Face Sets Boundary", &sculpt.maskFaceSetBoundary);
-        ImGui::Checkbox("Cavity", &sculpt.maskCavity);
-        ImGui::Checkbox("View Normal", &sculpt.maskViewNormal);
+        lx::Checkbox("Topology", &sculpt.maskTopology);
+        lx::Checkbox("Face Sets", &sculpt.maskFaceSets);
+        lx::Checkbox("Mesh Boundary", &sculpt.maskBoundary);
+        lx::Checkbox("Face Sets Boundary", &sculpt.maskFaceSetBoundary);
+        lx::Checkbox("Cavity", &sculpt.maskCavity);
+        lx::Checkbox("View Normal", &sculpt.maskViewNormal);
     }
     if (CollapseHeader("Dyntopo")) {
-        ImGui::Checkbox("Dynamic Topology", &sculpt.dyntopo);
+        lx::Checkbox("Dynamic Topology", &sculpt.dyntopo);
         ImGui::BeginDisabled(!sculpt.dyntopo);
         static const char* detailing[] = {"Relative Detail", "Constant Detail", "Brush Detail", "Manual Detail"};
         ImGui::Combo("Detailing", &sculpt.detailing, detailing, IM_COUNTOF(detailing));
-        ImGui::SliderFloat("Detail Size", &sculpt.detailSize, 0.5f, 40.0f, "%.1f px");
+        lx::SliderFloat("Detail Size", &sculpt.detailSize, 0.5f, 40.0f, "%.1f px");
         static const char* refine[] = {"Subdivide Edges", "Collapse Edges", "Subdivide Collapse"};
         ImGui::Combo("Refine Method", &sculpt.refineMethod, refine, IM_COUNTOF(refine));
         ImGui::EndDisabled();
     }
     if (CollapseHeader("Remesh")) {
-        ImGui::SliderFloat("Voxel Size", &sculpt.voxelSize, 0.001f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
+        lx::SliderFloat("Voxel Size", &sculpt.voxelSize, 0.001f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
         ImGui::BeginDisabled(); ImGui::Button("Remesh (Ctrl+R)", ImVec2(-1, 0)); ImGui::EndDisabled();
     }
 }
@@ -696,46 +697,46 @@ void App::EditSettingsUI() {
 
     // Tool-specific options (Blender's "Adjust Last Operation" / tool header values)
     switch (t.icon) {
-        case Icon::Extrude: Section("Extrude"); ImGui::Checkbox("Dissolve Orthogonal Edges", &edit.extrudeDissolve); break;
+        case Icon::Extrude: Section("Extrude"); lx::Checkbox("Dissolve Orthogonal Edges", &edit.extrudeDissolve); break;
         case Icon::Inset:
             Section("Inset");
-            ImGui::SliderFloat("Thickness", &edit.insetThickness, 0, 1, "%.3f m", ImGuiSliderFlags_Logarithmic);
-            ImGui::SliderFloat("Depth", &edit.insetDepth, -1, 1, "%.3f m");
-            ImGui::Checkbox("Boundary", &edit.insetBoundary); ImGui::Checkbox("Edge Rail", &edit.insetEdgeRail);
-            ImGui::Checkbox("Individual", &edit.insetIndividual);
+            lx::SliderFloat("Thickness", &edit.insetThickness, 0, 1, "%.3f m", ImGuiSliderFlags_Logarithmic);
+            lx::SliderFloat("Depth", &edit.insetDepth, -1, 1, "%.3f m");
+            lx::Checkbox("Boundary", &edit.insetBoundary); lx::Checkbox("Edge Rail", &edit.insetEdgeRail);
+            lx::Checkbox("Individual", &edit.insetIndividual);
             break;
         case Icon::Bevel: {
             Section("Bevel");
             static const char* wt[] = {"Offset", "Width", "Depth", "Percent", "Absolute"};
             ImGui::Combo("Width Type", &edit.bevelWidthType, wt, IM_COUNTOF(wt));
-            ImGui::SliderFloat("Width", &edit.bevelWidth, 0, 1, "%.3f m", ImGuiSliderFlags_Logarithmic);
-            ImGui::SliderInt("Segments", &edit.bevelSegments, 1, 32);
-            ImGui::SliderFloat("Shape", &edit.bevelShape, 0, 1, "%.2f");
+            lx::SliderFloat("Width", &edit.bevelWidth, 0, 1, "%.3f m", ImGuiSliderFlags_Logarithmic);
+            lx::SliderInt("Segments", &edit.bevelSegments, 1, 32);
+            lx::SliderFloat("Shape", &edit.bevelShape, 0, 1, "%.2f");
             static const char* aff[] = {"Vertices", "Edges"};
             ImGui::Combo("Affect", &edit.bevelAffect, aff, IM_COUNTOF(aff));
-            ImGui::Checkbox("Clamp Overlap", &edit.bevelClamp); ImGui::Checkbox("Loop Slide", &edit.bevelLoopSlide);
+            lx::Checkbox("Clamp Overlap", &edit.bevelClamp); lx::Checkbox("Loop Slide", &edit.bevelLoopSlide);
             break;
         }
         case Icon::LoopCut:
             Section("Loop cut and slide");
-            ImGui::SliderInt("Number of Cuts", &edit.loopCuts, 1, 64);
-            ImGui::SliderFloat("Smoothness", &edit.loopSmoothness, -4, 4, "%.2f");
-            ImGui::Checkbox("Even", &edit.loopEven); ImGui::Checkbox("Flip", &edit.loopFlip);
+            lx::SliderInt("Number of Cuts", &edit.loopCuts, 1, 64);
+            lx::SliderFloat("Smoothness", &edit.loopSmoothness, -4, 4, "%.2f");
+            lx::Checkbox("Even", &edit.loopEven); lx::Checkbox("Flip", &edit.loopFlip);
             break;
         case Icon::Knife: {
             Section("Knife");
-            ImGui::Checkbox("Occlude Geometry", &edit.knifeOcclude); ImGui::Checkbox("Only Selected", &edit.knifeOnlySelected);
-            ImGui::Checkbox("Cut Through (Z)", &edit.knifeCutThrough);
+            lx::Checkbox("Occlude Geometry", &edit.knifeOcclude); lx::Checkbox("Only Selected", &edit.knifeOnlySelected);
+            lx::Checkbox("Cut Through (Z)", &edit.knifeCutThrough);
             static const char* snap[] = {"None", "Screen", "Relative"};
             ImGui::Combo("Angle Snapping", &edit.knifeAngleSnap, snap, IM_COUNTOF(snap));
             break;
         }
-        case Icon::PolyBuild: Section("Poly build"); ImGui::Checkbox("Create Quads", &edit.polyBuildQuads); break;
+        case Icon::PolyBuild: Section("Poly build"); lx::Checkbox("Create Quads", &edit.polyBuildQuads); break;
         case Icon::Spin:
             Section("Spin");
-            ImGui::SliderInt("Steps", &edit.spinSteps, 1, 128);
-            ImGui::SliderFloat("Angle", &edit.spinAngle, -360, 360, "%.0f deg");
-            ImGui::Checkbox("Auto Merge", &edit.spinAutoMerge);
+            lx::SliderInt("Steps", &edit.spinSteps, 1, 128);
+            lx::SliderFloat("Angle", &edit.spinAngle, -360, 360, "%.0f deg");
+            lx::Checkbox("Auto Merge", &edit.spinAutoMerge);
             break;
         default: break;
     }
@@ -745,16 +746,16 @@ void App::EditSettingsUI() {
     ImGui::Combo("Orientation", &edit.orientation, kOrientations, IM_COUNTOF(kOrientations));
 
     if (CollapseHeader("Proportional Editing (O)")) {
-        ImGui::Checkbox("Enabled##prop", &edit.proportional);
+        lx::Checkbox("Enabled##prop", &edit.proportional);
         ImGui::BeginDisabled(!edit.proportional);
         ImGui::Combo("Falloff", &edit.propFalloff, kFalloffs, IM_COUNTOF(kFalloffs));
-        ImGui::SliderFloat("Size", &edit.propSize, 0.001f, 100.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
-        ImGui::Checkbox("Connected Only", &edit.propConnected);
-        ImGui::Checkbox("Projected from View", &edit.propProjected);
+        lx::SliderFloat("Size", &edit.propSize, 0.001f, 100.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
+        lx::Checkbox("Connected Only", &edit.propConnected);
+        lx::Checkbox("Projected from View", &edit.propProjected);
         ImGui::EndDisabled();
     }
     if (CollapseHeader("Snapping")) {
-        ImGui::Checkbox("Enabled##snap", &edit.snapping);
+        lx::Checkbox("Enabled##snap", &edit.snapping);
         ImGui::BeginDisabled(!edit.snapping);
         static const char* targets[] = {"Increment", "Vertex", "Edge", "Face Project", "Face Nearest", "Volume", "Edge Center", "Edge Perpendicular"};
         ImGui::Combo("Snap To", &edit.snapTarget, targets, IM_COUNTOF(targets));
@@ -764,26 +765,26 @@ void App::EditSettingsUI() {
         ImGui::EndDisabled();
     }
     if (CollapseHeader("Mesh Options")) {
-        ImGui::Checkbox("Auto Merge Vertices", &edit.autoMerge);
+        lx::Checkbox("Auto Merge Vertices", &edit.autoMerge);
         ImGui::BeginDisabled(!edit.autoMerge);
-        ImGui::SliderFloat("Threshold", &edit.mergeThreshold, 0.00001f, 0.1f, "%.5f m", ImGuiSliderFlags_Logarithmic);
-        ImGui::Checkbox("Split Edges & Faces", &edit.splitEdges);
+        lx::SliderFloat("Threshold", &edit.mergeThreshold, 0.00001f, 0.1f, "%.5f m", ImGuiSliderFlags_Logarithmic);
+        lx::Checkbox("Split Edges & Faces", &edit.splitEdges);
         ImGui::EndDisabled();
-        ImGui::Checkbox("Mirror X", &edit.mirrorX);
-        ImGui::Checkbox("Topology Mirror", &edit.mirrorTopology);
-        ImGui::Checkbox("Correct Face Attributes (UVs)", &edit.correctUVs);
+        lx::Checkbox("Mirror X", &edit.mirrorX);
+        lx::Checkbox("Topology Mirror", &edit.mirrorTopology);
+        lx::Checkbox("Correct Face Attributes (UVs)", &edit.correctUVs);
     }
     if (CollapseHeader("Overlays")) {
-        ImGui::Checkbox("X-ray (Alt+Z)", &edit.xray);
-        ImGui::BeginDisabled(!edit.xray); ImGui::SliderFloat("X-ray Alpha", &edit.xrayAlpha, 0, 1, "%.2f"); ImGui::EndDisabled();
-        ImGui::Checkbox("Face Orientation", &edit.faceOrientation);
+        lx::Checkbox("X-ray (Alt+Z)", &edit.xray);
+        ImGui::BeginDisabled(!edit.xray); lx::SliderFloat("X-ray Alpha", &edit.xrayAlpha, 0, 1, "%.2f"); ImGui::EndDisabled();
+        lx::Checkbox("Face Orientation", &edit.faceOrientation);
         if (edit.faceOrientation) ImGui::TextDisabled("  blue = facing out, red = flipped");
-        ImGui::Checkbox("Statistics", &edit.statistics);
-        ImGui::Checkbox("Edge Length", &edit.edgeLength);
-        ImGui::Checkbox("Edge Angle", &edit.edgeAngle);
+        lx::Checkbox("Statistics", &edit.statistics);
+        lx::Checkbox("Edge Length", &edit.edgeLength);
+        lx::Checkbox("Edge Angle", &edit.edgeAngle);
         static const char* normals[] = {"Off", "Vertex", "Split", "Face"};
         ImGui::Combo("Normals", &edit.normalsDisplay, normals, IM_COUNTOF(normals));
-        ImGui::BeginDisabled(edit.normalsDisplay == 0); ImGui::SliderFloat("Normal Size", &edit.normalsSize, 0.001f, 1.0f, "%.3f"); ImGui::EndDisabled();
+        ImGui::BeginDisabled(edit.normalsDisplay == 0); lx::SliderFloat("Normal Size", &edit.normalsSize, 0.001f, 1.0f, "%.3f"); ImGui::EndDisabled();
     }
 }
 
@@ -800,16 +801,16 @@ void App::RetopoSettingsUI() {
     static int source = 0; static const char* none[] = {"(load a high-poly mesh)"};
     ImGui::Combo("High-poly Source", &source, none, 1);
     ImGui::EndDisabled();
-    ImGui::Checkbox("Snap to Source Surface", &retopo.snapToSource);
-    ImGui::SliderFloat("Surface Offset", &retopo.surfaceOffset, 0, 0.05f, "%.4f m");
+    lx::Checkbox("Snap to Source Surface", &retopo.snapToSource);
+    lx::SliderFloat("Surface Offset", &retopo.surfaceOffset, 0, 0.05f, "%.4f m");
 
     switch (t.icon) {
         case Icon::QuadDraw:
             Section("QUAD DRAW (MAYA STYLE)");
-            ImGui::Checkbox("Auto Weld", &retopo.autoWeld);
-            ImGui::BeginDisabled(!retopo.autoWeld); ImGui::SliderFloat("Weld Distance", &retopo.weldDistance, 1, 40, "%.0f px"); ImGui::EndDisabled();
-            ImGui::Checkbox("Relax Interior Vertices", &retopo.relaxInterior);
-            ImGui::Checkbox("Relax Border Vertices", &retopo.relaxBorder);
+            lx::Checkbox("Auto Weld", &retopo.autoWeld);
+            ImGui::BeginDisabled(!retopo.autoWeld); lx::SliderFloat("Weld Distance", &retopo.weldDistance, 1, 40, "%.0f px"); ImGui::EndDisabled();
+            lx::Checkbox("Relax Interior Vertices", &retopo.relaxInterior);
+            lx::Checkbox("Relax Border Vertices", &retopo.relaxBorder);
             if (ImGui::BeginTable("##qd", 2, ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
                 const char* rows[][2] = {
                     {"Click", "Place a dot on the source surface"},
@@ -830,17 +831,17 @@ void App::RetopoSettingsUI() {
             break;
         case Icon::Contours:
             Section("Contours");
-            ImGui::SliderInt("Cut Count", &retopo.contourCuts, 3, 128);
-            ImGui::Checkbox("Uniform Spacing", &retopo.contourUniform);
+            lx::SliderInt("Cut Count", &retopo.contourCuts, 3, 128);
+            lx::Checkbox("Uniform Spacing", &retopo.contourUniform);
             break;
         case Icon::PolyStrips:
             Section("Polystrips");
-            ImGui::SliderFloat("Brush Size", &retopo.stripBrushSize, 5, 200, "%.0f px");
+            lx::SliderFloat("Brush Size", &retopo.stripBrushSize, 5, 200, "%.0f px");
             break;
         case Icon::Patches:
             Section("Patches");
-            ImGui::SliderInt("Corner Angle", &retopo.patchFillAngle, 60, 170, "%d deg");
-            ImGui::Checkbox("Allow Triangles", &retopo.patchAllowTris);
+            lx::SliderInt("Corner Angle", &retopo.patchFillAngle, 60, 170, "%d deg");
+            lx::Checkbox("Allow Triangles", &retopo.patchAllowTris);
             break;
         case Icon::PolyPen: {
             Section("Polypen");
@@ -852,24 +853,24 @@ void App::RetopoSettingsUI() {
         case Icon::Relax:
         case Icon::SelectBrush:
             Section("Brush");
-            ImGui::SliderFloat("Radius", &retopo.brushRadius, 5, 300, "%.0f px");
-            ImGui::SliderFloat("Strength", &retopo.brushStrength, 0, 1, "%.2f");
+            lx::SliderFloat("Radius", &retopo.brushRadius, 5, 300, "%.0f px");
+            lx::SliderFloat("Strength", &retopo.brushStrength, 0, 1, "%.2f");
             ImGui::Combo("Falloff", &retopo.brushFalloff, kFalloffs, IM_COUNTOF(kFalloffs) - 1);
-            ImGui::Checkbox("Mask Boundary", &retopo.maskBoundary);
-            ImGui::Checkbox("Mask Selected", &retopo.maskSelected);
+            lx::Checkbox("Mask Boundary", &retopo.maskBoundary);
+            lx::Checkbox("Mask Selected", &retopo.maskSelected);
             break;
         default: break;
     }
 
     if (CollapseHeader("Symmetry", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Text("Mirror"); ImGui::SameLine(110); Toggle("X##rs", &retopo.symX, 32); ImGui::SameLine(); Toggle("Y##rs", &retopo.symY, 32); ImGui::SameLine(); Toggle("Z##rs", &retopo.symZ, 32);
-        ImGui::SliderFloat("Mirror Threshold", &retopo.mirrorThreshold, 0.00001f, 0.1f, "%.5f m", ImGuiSliderFlags_Logarithmic);
+        lx::SliderFloat("Mirror Threshold", &retopo.mirrorThreshold, 0.00001f, 0.1f, "%.5f m", ImGuiSliderFlags_Logarithmic);
     }
     if (CollapseHeader("Display")) {
         static const char* disp[] = {"Overlay", "Hidden Line", "X-ray"};
         ImGui::Combo("Display", &retopo.display, disp, IM_COUNTOF(disp));
-        ImGui::SliderFloat("Overlay Opacity", &retopo.overlayOpacity, 0, 1, "%.2f");
-        ImGui::Checkbox("Backface Culling", &retopo.backfaceCulling);
+        lx::SliderFloat("Overlay Opacity", &retopo.overlayOpacity, 0, 1, "%.2f");
+        lx::Checkbox("Backface Culling", &retopo.backfaceCulling);
     }
 }
 
@@ -1022,13 +1023,13 @@ void App::AddPrimitiveMenu() {
     }
     ImGui::Separator();
     switch (prim) {
-        case Primitive::Cube: case Primitive::Plane: ImGui::SliderFloat("Size", &p.size, 0.1f, 10.0f, "%.2f m"); break;
-        case Primitive::Circle: ImGui::SliderInt("Vertices", &p.verticesRing, 3, 256); ImGui::SliderFloat("Radius", &p.radius, 0.1f, 10.0f, "%.2f m"); ImGui::Checkbox("Fill cap", &p.capFill); break;
-        case Primitive::UVSphere: ImGui::SliderInt("Segments", &p.verticesRing, 3, 256); ImGui::SliderInt("Rings", &p.rings, 2, 256); ImGui::SliderFloat("Radius", &p.radius, 0.1f, 10.0f, "%.2f m"); break;
-        case Primitive::IcoSphere: ImGui::SliderInt("Subdivisions", &p.subdivisions, 1, 6); ImGui::SliderFloat("Radius", &p.radius, 0.1f, 10.0f, "%.2f m"); break;
-        case Primitive::Cylinder: case Primitive::Cone: ImGui::SliderInt("Vertices", &p.verticesRing, 3, 256); ImGui::SliderFloat("Radius", &p.radius, 0.1f, 10.0f, "%.2f m"); ImGui::SliderFloat("Depth", &p.depth, 0.1f, 10.0f, "%.2f m"); ImGui::Checkbox("Fill caps", &p.capFill); break;
-        case Primitive::Torus: ImGui::SliderFloat("Major Radius", &p.radius, 0.1f, 10.0f, "%.2f m"); ImGui::SliderFloat("Minor Radius", &p.radius2, 0.05f, 5.0f, "%.2f m"); ImGui::SliderInt("Major Segments", &p.verticesRing, 3, 256); ImGui::SliderInt("Minor Segments", &p.rings, 3, 256); break;
-        case Primitive::Grid: ImGui::SliderInt("X Subdivisions", &p.gridX, 1, 256); ImGui::SliderInt("Y Subdivisions", &p.gridY, 1, 256); ImGui::SliderFloat("Size", &p.size, 0.1f, 10.0f, "%.2f m"); break;
+        case Primitive::Cube: case Primitive::Plane: lx::SliderFloat("Size", &p.size, 0.1f, 10.0f, "%.2f m"); break;
+        case Primitive::Circle: lx::SliderInt("Vertices", &p.verticesRing, 3, 256); lx::SliderFloat("Radius", &p.radius, 0.1f, 10.0f, "%.2f m"); lx::Checkbox("Fill cap", &p.capFill); break;
+        case Primitive::UVSphere: lx::SliderInt("Segments", &p.verticesRing, 3, 256); lx::SliderInt("Rings", &p.rings, 2, 256); lx::SliderFloat("Radius", &p.radius, 0.1f, 10.0f, "%.2f m"); break;
+        case Primitive::IcoSphere: lx::SliderInt("Subdivisions", &p.subdivisions, 1, 6); lx::SliderFloat("Radius", &p.radius, 0.1f, 10.0f, "%.2f m"); break;
+        case Primitive::Cylinder: case Primitive::Cone: lx::SliderInt("Vertices", &p.verticesRing, 3, 256); lx::SliderFloat("Radius", &p.radius, 0.1f, 10.0f, "%.2f m"); lx::SliderFloat("Depth", &p.depth, 0.1f, 10.0f, "%.2f m"); lx::Checkbox("Fill caps", &p.capFill); break;
+        case Primitive::Torus: lx::SliderFloat("Major Radius", &p.radius, 0.1f, 10.0f, "%.2f m"); lx::SliderFloat("Minor Radius", &p.radius2, 0.05f, 5.0f, "%.2f m"); lx::SliderInt("Major Segments", &p.verticesRing, 3, 256); lx::SliderInt("Minor Segments", &p.rings, 3, 256); break;
+        case Primitive::Grid: lx::SliderInt("X Subdivisions", &p.gridX, 1, 256); lx::SliderInt("Y Subdivisions", &p.gridY, 1, 256); lx::SliderFloat("Size", &p.size, 0.1f, 10.0f, "%.2f m"); break;
         default: break;
     }
     Mesh preview = BuildPrimitive(prim, p);
@@ -1090,7 +1091,7 @@ void App::ScriptingPanel() {
     if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Enter, false)) run = true;
     ImGui::SameLine();
     if (ImGui::Button("Reset Example")) { std::snprintf(buffer, sizeof(buffer), "%s", DefaultScriptExample()); }
-    ImGui::SameLine(); ImGui::Checkbox("Update every frame", &scriptLive);
+    ImGui::SameLine(); lx::Checkbox("Update every frame", &scriptLive);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Re-runs the script whenever the timeline moves and replaces the mesh it made,\nso scripts that use frame or time animate. Run once, then press Play.");
     ImGui::SameLine(); ImGui::TextDisabled("Each run adds a new object to the scene.");
     if (scriptLive && !run && playback.frame != scriptLastFrame && LiveObjectExists(scriptLiveObj)) {
@@ -1571,13 +1572,13 @@ void App::HierarchyPanel() {
         ImGui::PushItemWidth(-70.0f);
         // Shown and edited in Blender's axes: X left/right, Y front/back, Z up/down.
         Float3 loc = ToUser(o->transform.position);
-        if (ImGui::DragFloat3("Location", &loc.x, 0.01f, 0, 0, "%.3f m")) o->transform.position = FromUser(loc);
+        if (lx::DragFloat3("Location", &loc.x, 0.01f, 0, 0, "%.3f m")) o->transform.position = FromUser(loc);
         Float3 rot = RotToUser(o->transform.rotation);
         Float3 degrees{rot.x * 57.2957795f, rot.y * 57.2957795f, rot.z * 57.2957795f};
-        if (ImGui::DragFloat3("Rotation", &degrees.x, 0.5f, 0, 0, "%.1f deg"))
+        if (lx::DragFloat3("Rotation", &degrees.x, 0.5f, 0, 0, "%.1f deg"))
             o->transform.rotation = RotFromUser({degrees.x / 57.2957795f, degrees.y / 57.2957795f, degrees.z / 57.2957795f});
         Float3 scl = ScaleToUser(o->transform.scale);
-        if (ImGui::DragFloat3("Scale", &scl.x, 0.01f, 0.001f, 1000.0f, "%.3f")) o->transform.scale = ScaleFromUser(scl);
+        if (lx::DragFloat3("Scale", &scl.x, 0.01f, 0.001f, 1000.0f, "%.3f")) o->transform.scale = ScaleFromUser(scl);
         ImGui::PopItemWidth();
         ImGui::PushStyleColor(ImGuiCol_Text, kTextMuted); ImGui::TextWrapped("G move, R rotate, S scale, X/Y/Z axis (Z is up)"); ImGui::PopStyleColor();
     }
@@ -1919,7 +1920,7 @@ void App::WorldPanel() {
     ImGui::BeginDisabled(world.background != 1);
     ImGui::ColorEdit3("Horizon", world.horizon, ImGuiColorEditFlags_NoInputs);
     ImGui::EndDisabled();
-    ImGui::SliderFloat("Strength", &world.strength, 0.0f, 4.0f, "%.2f");
+    lx::SliderFloat("Strength", &world.strength, 0.0f, 4.0f, "%.2f");
 
     SectionHeader("HDRI environment");
     if (hdri.Loaded()) {
@@ -1947,29 +1948,29 @@ void App::WorldPanel() {
     if (ImGui::Button(hdri.Loaded() ? "Load Custom HDRI..." : "Load HDRI...", ImVec2(-1, 0))) RequestHdriImport();
     ImGui::BeginDisabled(!hdri.Loaded());
     ImGui::PushItemWidth(-110.0f);
-if (ImGui::SliderFloat("HDRI Strength", &hdriStrength, 0.0f, 5.0f, "%.2f")) hdriBgDirty = true;
+if (lx::SliderFloat("HDRI Strength", &hdriStrength, 0.0f, 5.0f, "%.2f")) hdriBgDirty = true;
     float deg = hdriRotation * 57.2957795f;
-    if (ImGui::SliderFloat("HDRI Rotation", &deg, -180.0f, 180.0f, "%.0f deg")) hdriRotation = deg / 57.2957795f;
+    if (lx::SliderFloat("HDRI Rotation", &deg, -180.0f, 180.0f, "%.0f deg")) hdriRotation = deg / 57.2957795f;
     ImGui::PopItemWidth();
-    ImGui::Checkbox("Use as viewport background", &hdriAsBackground);
+    lx::Checkbox("Use as viewport background", &hdriAsBackground);
     if (ImGui::Button("Clear HDRI", ImVec2(-1, 0))) { hdri.Clear(); hdriPath.clear(); hdriBgDirty = true; ShowStatus("Environment cleared"); }
     ImGui::EndDisabled();
     ImGui::TextDisabled("Shift + right-drag in the viewport spins the environment.");
 
     SectionHeader("Sun");
-    ImGui::SliderFloat("Elevation", &world.sunElevation, -90.0f, 90.0f, "%.0f deg");
-    ImGui::SliderFloat("Rotation", &world.sunAzimuth, -180.0f, 180.0f, "%.0f deg");
+    lx::SliderFloat("Elevation", &world.sunElevation, -90.0f, 90.0f, "%.0f deg");
+    lx::SliderFloat("Rotation", &world.sunAzimuth, -180.0f, 180.0f, "%.0f deg");
     ImGui::ColorEdit3("Sun Color", world.sunColor, ImGuiColorEditFlags_NoInputs);
-    ImGui::SliderFloat("Sun Strength", &world.sunStrength, 0.0f, 8.0f, "%.2f");
+    lx::SliderFloat("Sun Strength", &world.sunStrength, 0.0f, 8.0f, "%.2f");
 
     SectionHeader("Film");
-    ImGui::SliderFloat("Exposure", &world.exposure, 0.05f, 8.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
-    ImGui::Checkbox("Transparent background", &world.filmTransparent);
-    ImGui::Checkbox("Studio light in Solid mode", &world.studioLightInSolid);
+    lx::SliderFloat("Exposure", &world.exposure, 0.05f, 8.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+    lx::Checkbox("Transparent background", &world.filmTransparent);
+    lx::Checkbox("Studio light in Solid mode", &world.studioLightInSolid);
 
     SectionHeader("Wireframe");
     ImGui::ColorEdit3("Wire colour", wireColor, ImGuiColorEditFlags_NoInputs);
-    ImGui::SliderFloat("Glow", &meshPrefs.wireGlow, 0.0f, 2.0f, "%.2f");
+    lx::SliderFloat("Glow", &meshPrefs.wireGlow, 0.0f, 2.0f, "%.2f");
     meshPrefs.wireNeon = IM_COL32((int)(wireColor[0] * 255), (int)(wireColor[1] * 255), (int)(wireColor[2] * 255), 255);
     ImGui::PopItemWidth();
     ImGui::Spacing();
@@ -2074,22 +2075,22 @@ void App::MaterialPanel() {
     ImGui::TextColored(kAccent, "%s", o->name.c_str());
     ImGui::PushItemWidth(-110.0f);
     ImGui::ColorEdit3("Base Color", mat.baseColor, ImGuiColorEditFlags_NoInputs); track("Edit Base Color");
-    ImGui::SliderFloat("Roughness", &mat.roughness, 0.0f, 1.0f, "%.2f"); track("Edit Roughness");
-    ImGui::SliderFloat("Metallic", &mat.metallic, 0.0f, 1.0f, "%.2f"); track("Edit Metallic");
-    ImGui::Checkbox("Use textures", &mat.useTextures); track("Toggle Use Textures");
+    lx::SliderFloat("Roughness", &mat.roughness, 0.0f, 1.0f, "%.2f"); track("Edit Roughness");
+    lx::SliderFloat("Metallic", &mat.metallic, 0.0f, 1.0f, "%.2f"); track("Edit Metallic");
+    lx::Checkbox("Use textures", &mat.useTextures); track("Toggle Use Textures");
     ImGui::PopItemWidth();
 
     ImGui::Spacing();
     SectionHeader("Surface");
     ImGui::PushItemWidth(-110.0f);
-    ImGui::SliderFloat("Specular", &mat.specular, 0.0f, 1.0f, "%.2f"); track("Edit Specular");
-    ImGui::SliderFloat("Opacity", &mat.opacity, 0.0f, 1.0f, "%.2f"); track("Edit Opacity");
+    lx::SliderFloat("Specular", &mat.specular, 0.0f, 1.0f, "%.2f"); track("Edit Specular");
+    lx::SliderFloat("Opacity", &mat.opacity, 0.0f, 1.0f, "%.2f"); track("Edit Opacity");
     ImGui::PopItemWidth();
-    ImGui::Checkbox("Parallax occlusion (height map)", &mat.parallax); track("Toggle Parallax");
+    lx::Checkbox("Parallax occlusion (height map)", &mat.parallax); track("Toggle Parallax");
     ImGui::BeginDisabled(!mat.parallax);
     ImGui::PushItemWidth(-110.0f);
-    ImGui::SliderFloat("Parallax Depth", &mat.parallaxScale, 0.0f, 0.2f, "%.3f"); track("Edit Parallax Depth");
-    ImGui::SliderInt("Parallax Steps", &mat.parallaxSteps, 4, 64); track("Edit Parallax Steps");
+    lx::SliderFloat("Parallax Depth", &mat.parallaxScale, 0.0f, 0.2f, "%.3f"); track("Edit Parallax Depth");
+    lx::SliderInt("Parallax Steps", &mat.parallaxSteps, 4, 64); track("Edit Parallax Steps");
     ImGui::PopItemWidth();
     ImGui::EndDisabled();
     if (mat.parallax && !mat.HasCpu(MapSlot::Height)) ImGui::TextDisabled("Needs a Height map.");
@@ -2099,13 +2100,13 @@ void App::MaterialPanel() {
     ImGui::Separator();
     ImGui::PushItemWidth(-110.0f);
     ImGui::ColorEdit3("Emission Color", mat.emissionColor, ImGuiColorEditFlags_NoInputs); track("Edit Emission Color");
-    ImGui::SliderFloat("Emission", &mat.emissiveStrengthRT, 0.0f, 20.0f, "%.2f", ImGuiSliderFlags_Logarithmic); track("Edit Emission");
+    lx::SliderFloat("Emission", &mat.emissiveStrengthRT, 0.0f, 20.0f, "%.2f", ImGuiSliderFlags_Logarithmic); track("Edit Emission");
     if (mat.Has(MapSlot::Emissive)) ImGui::TextDisabled("Emissive map drives the colour.");
     else if (mat.emissionColor[0] + mat.emissionColor[1] + mat.emissionColor[2] <= 0.0f)
         ImGui::TextDisabled("Emission colour is black, so nothing is emitted yet.");
-    ImGui::SliderFloat("Transmission", &mat.transmission, 0.0f, 1.0f, "%.2f"); track("Edit Transmission");
+    lx::SliderFloat("Transmission", &mat.transmission, 0.0f, 1.0f, "%.2f"); track("Edit Transmission");
     ImGui::BeginDisabled(mat.transmission <= 0.0f);
-    ImGui::SliderFloat("IOR##trans", &mat.transmissionIOR, 1.0f, 2.5f, "%.2f"); track("Edit IOR");
+    lx::SliderFloat("IOR##trans", &mat.transmissionIOR, 1.0f, 2.5f, "%.2f"); track("Edit IOR");
     ImGui::EndDisabled();
     ImGui::PopItemWidth();
     ImGui::TextDisabled("Emission and glass apply in the path tracer (F12).");
@@ -2113,14 +2114,14 @@ void App::MaterialPanel() {
     ImGui::Spacing();
     SectionHeader("Subsurface scattering");
     ImGui::PushItemWidth(-110.0f);
-    ImGui::SliderFloat("Weight", &mat.sssWeight, 0.0f, 1.0f, "%.3f"); track("Edit Weight");
+    lx::SliderFloat("Weight", &mat.sssWeight, 0.0f, 1.0f, "%.3f"); track("Edit Weight");
     ImGui::BeginDisabled(mat.sssWeight <= 0.0f);
     static const char* methods[] = {"Christensen-Burley", "Random Walk"};
     if (ImGui::Combo("Method", &mat.sssMethod, methods, 2)) pushParams("Edit Method", frameStart);
     ImGui::ColorEdit3("Radius", mat.sssRadius, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_Float); track("Edit Radius");
-    ImGui::SliderFloat("Scale", &mat.sssScale, 0.0f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic); track("Edit Scale");
-    ImGui::SliderFloat("Anisotropy", &mat.sssAnisotropy, -1.0f, 1.0f, "%.2f"); track("Edit Anisotropy");
-    ImGui::SliderFloat("IOR", &mat.sssIOR, 1.0f, 2.5f, "%.2f"); track("Edit IOR");
+    lx::SliderFloat("Scale", &mat.sssScale, 0.0f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic); track("Edit Scale");
+    lx::SliderFloat("Anisotropy", &mat.sssAnisotropy, -1.0f, 1.0f, "%.2f"); track("Edit Anisotropy");
+    lx::SliderFloat("IOR", &mat.sssIOR, 1.0f, 2.5f, "%.2f"); track("Edit IOR");
     ImGui::EndDisabled();
     ImGui::PopItemWidth();
     if (mat.sssWeight > 0.0f && shading != ShadingMode::Rendered)
@@ -2271,26 +2272,26 @@ void App::CameraPanel() {
     static const char* types[] = {"Perspective", "Orthographic"};
     if (ImGui::Combo("Type", &type, types, 2)) { c.orthographic = type == 1; cameraDirty = true; }
     if (c.orthographic) {
-        if (ImGui::SliderFloat("Ortho Scale", &c.orthoScale, 0.1f, 100.0f, "%.2f m", ImGuiSliderFlags_Logarithmic)) cameraDirty = true;
+        if (lx::SliderFloat("Ortho Scale", &c.orthoScale, 0.1f, 100.0f, "%.2f m", ImGuiSliderFlags_Logarithmic)) cameraDirty = true;
     } else {
-        if (ImGui::SliderFloat("Focal Length", &c.focalLengthMm, 8.0f, 300.0f, "%.0f mm")) cameraDirty = true;
-        if (ImGui::SliderFloat("Sensor Width", &c.sensorWidthMm, 4.0f, 70.0f, "%.1f mm")) cameraDirty = true;
+        if (lx::SliderFloat("Focal Length", &c.focalLengthMm, 8.0f, 300.0f, "%.0f mm")) cameraDirty = true;
+        if (lx::SliderFloat("Sensor Width", &c.sensorWidthMm, 4.0f, 70.0f, "%.1f mm")) cameraDirty = true;
         ImGui::TextDisabled("Field of view: %.1f deg", c.FovYDegrees(16.0f / 9.0f));
     }
-    ImGui::SliderFloat("Clip Start", &c.clipStart, 0.001f, 10.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
-    ImGui::SliderFloat("Clip End", &c.clipEnd, 1.0f, 10000.0f, "%.0f m", ImGuiSliderFlags_Logarithmic);
+    lx::SliderFloat("Clip Start", &c.clipStart, 0.001f, 10.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
+    lx::SliderFloat("Clip End", &c.clipEnd, 1.0f, 10000.0f, "%.0f m", ImGuiSliderFlags_Logarithmic);
 
     SectionHeader("Depth of field");
-    ImGui::Checkbox("Enable##dof", &c.dof);
+    lx::Checkbox("Enable##dof", &c.dof);
     ImGui::BeginDisabled(!c.dof);
-    ImGui::SliderFloat("Focus Distance", &c.focusDistance, 0.05f, 200.0f, "%.2f m", ImGuiSliderFlags_Logarithmic);
-    ImGui::SliderFloat("F-Stop", &c.fStop, 0.95f, 22.0f, "f/%.1f", ImGuiSliderFlags_Logarithmic);
+    lx::SliderFloat("Focus Distance", &c.focusDistance, 0.05f, 200.0f, "%.2f m", ImGuiSliderFlags_Logarithmic);
+    lx::SliderFloat("F-Stop", &c.fStop, 0.95f, 22.0f, "f/%.1f", ImGuiSliderFlags_Logarithmic);
     ImGui::EndDisabled();
 
     SectionHeader("Viewport display");
-    ImGui::Checkbox("Passepartout", &c.showPassepartout);
+    lx::Checkbox("Passepartout", &c.showPassepartout);
     ImGui::BeginDisabled(!c.showPassepartout);
-    ImGui::SliderFloat("Dim", &c.passepartoutAlpha, 0.0f, 1.0f, "%.2f");
+    lx::SliderFloat("Dim", &c.passepartoutAlpha, 0.0f, 1.0f, "%.2f");
     ImGui::EndDisabled();
     ImGui::PopItemWidth();
 
@@ -2298,16 +2299,16 @@ void App::CameraPanel() {
     ImGui::PushItemWidth(-120.0f);
     {
         Float3 ut = ToUser(c.target);
-        if (ImGui::DragFloat3("Look At", &ut.x, 0.02f, 0, 0, "%.2f m")) { c.target = FromUser(ut); cameraDirty = true; }
+        if (lx::DragFloat3("Look At", &ut.x, 0.02f, 0, 0, "%.2f m")) { c.target = FromUser(ut); cameraDirty = true; }
     }
     float yawDeg = c.yaw * 57.2957795f, pitchDeg = c.pitch * 57.2957795f;
-    if (ImGui::DragFloat("Yaw", &yawDeg, 0.5f, -360.0f, 360.0f, "%.1f deg")) { c.yaw = yawDeg / 57.2957795f; cameraDirty = true; }
-    if (ImGui::DragFloat("Pitch", &pitchDeg, 0.5f, -89.0f, 89.0f, "%.1f deg")) { c.pitch = pitchDeg / 57.2957795f; cameraDirty = true; }
-    if (ImGui::DragFloat("Distance", &c.distance, 0.05f, 0.1f, 500.0f, "%.2f m")) cameraDirty = true;
+    if (lx::DragFloat("Yaw", &yawDeg, 0.5f, -360.0f, 360.0f, "%.1f deg")) { c.yaw = yawDeg / 57.2957795f; cameraDirty = true; }
+    if (lx::DragFloat("Pitch", &pitchDeg, 0.5f, -89.0f, 89.0f, "%.1f deg")) { c.pitch = pitchDeg / 57.2957795f; cameraDirty = true; }
+    if (lx::DragFloat("Distance", &c.distance, 0.05f, 0.1f, 500.0f, "%.2f m")) cameraDirty = true;
     ImGui::PopItemWidth();
     {
         bool sel = CameraSelected();
-        if (ImGui::Checkbox("Select camera (G moves it, R aims it)", &sel)) selectedCamera = sel ? scene.activeCamera : -1;
+        if (lx::Checkbox("Select camera (G moves it, R aims it)", &sel)) selectedCamera = sel ? scene.activeCamera : -1;
     }
     if (CameraSelected()) ImGui::TextDisabled("G then move the mouse, R to aim. Esc cancels.");
 
@@ -2420,7 +2421,7 @@ void App::ArmaturePanel() {
         ShowStatus("Bound " + std::to_string(arm.bones.size()) + " bones to " + std::to_string(o->mesh.VertexCount()) + " vertices");
     }
     ImGui::EndDisabled();
-    if (ImGui::Checkbox("Enable deformation", &arm.enabled)) {
+    if (lx::Checkbox("Enable deformation", &arm.enabled)) {
         Armature before = arm;
         before.enabled = !arm.enabled;
         pushArm("Toggle Deformation", std::move(before));
@@ -2482,16 +2483,16 @@ void App::ArmaturePanel() {
         ImGui::PushItemWidth(-90.0f);
         bool changed = false;
         Float3 deg{b.poseRotation.x * 57.2957795f, b.poseRotation.y * 57.2957795f, b.poseRotation.z * 57.2957795f};
-        if (ImGui::DragFloat3("Rotation", &deg.x, 0.5f, 0, 0, "%.1f deg")) {
+        if (lx::DragFloat3("Rotation", &deg.x, 0.5f, 0, 0, "%.1f deg")) {
             b.poseRotation = {deg.x / 57.2957795f, deg.y / 57.2957795f, deg.z / 57.2957795f};
             changed = true;
         }
         track("Rotate Bone");
-        changed |= ImGui::DragFloat3("Location", &b.poseLocation.x, 0.01f, 0, 0, "%.3f m");
+        changed |= lx::DragFloat3("Location", &b.poseLocation.x, 0.01f, 0, 0, "%.3f m");
         track("Move Bone");
-        changed |= ImGui::DragFloat3("Scale", &b.poseScale.x, 0.01f, 0.01f, 100.0f, "%.3f");
+        changed |= lx::DragFloat3("Scale", &b.poseScale.x, 0.01f, 0.01f, 100.0f, "%.3f");
         track("Scale Bone");
-        changed |= ImGui::SliderFloat("Envelope", &b.envelope, 0.05f, 8.0f, "%.2f");
+        changed |= lx::SliderFloat("Envelope", &b.envelope, 0.05f, 8.0f, "%.2f");
         track("Edit Envelope");
         ImGui::PopItemWidth();
         if (changed) UpdateSkinning(*o);      // deformation updates while you drag
@@ -2628,7 +2629,7 @@ void App::TimelinePanel() {
     ImGui::InputInt("FPS", &playback.fps, 0);
     playback.fps = std::clamp(playback.fps, 1, 240);
     ImGui::SameLine();
-    ImGui::Checkbox("Loop", &playback.loop);
+    lx::Checkbox("Loop", &playback.loop);
 
     if (act) {
         ImGui::SetNextItemWidth(80); ImGui::InputInt("Start", &act->frameStart, 0); ImGui::SameLine();
@@ -2964,14 +2965,14 @@ void App::UVPanel() {
                         uvLayout.islands == 1 ? "" : "s");
     ImGui::Separator();
 
-    ImGui::Checkbox("Show UV wireframe on canvas", &uvShowWire);
+    lx::Checkbox("Show UV wireframe on canvas", &uvShowWire);
     ImGui::PushItemWidth(-90.0f);
-    ImGui::SliderFloat("Opacity", &uvOpacity, 0.0f, 100.0f, "%.0f%%");
+    lx::SliderFloat("Opacity", &uvOpacity, 0.0f, 100.0f, "%.0f%%");
     ImGui::ColorEdit3("Color", uvWireColor, ImGuiColorEditFlags_NoInputs);
     ImGui::Separator();
-    ImGui::Checkbox("Show UV seams & open borders", &uvShowSeams);
+    lx::Checkbox("Show UV seams & open borders", &uvShowSeams);
     ImGui::ColorEdit3("Seam color", uvSeamColor, ImGuiColorEditFlags_NoInputs);
-    ImGui::SliderFloat("Seam width", &uvSeamWidth, 1.0f, 6.0f, "%.1f px");
+    lx::SliderFloat("Seam width", &uvSeamWidth, 1.0f, 6.0f, "%.1f px");
     ImGui::PopItemWidth();
 
     ImGui::Spacing();
@@ -2985,7 +2986,7 @@ void App::UVPanel() {
     ImGui::SameLine();
     if (ImGui::Button("Clear Sharp")) MarkEdges(false, false);
     ImGui::EndDisabled();
-    ImGui::Checkbox("Live Unwrap", &liveUnwrap);
+    lx::Checkbox("Live Unwrap", &liveUnwrap);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Unwrap again every time seams are marked or cleared");
     if (!can) ImGui::TextDisabled("Enter Edit Mode, switch to Edge select, then pick edges.");
     ImGui::TextDisabled("%zu seam edge%s, %zu sharp edge%s marked on the mesh",
@@ -2996,12 +2997,12 @@ void App::UVPanel() {
     if (ImGui::Button("Unwrap  (U)", ImVec2(-1, 0))) UnwrapSelected();
     if (ImGui::Button("Smart UV Project", ImVec2(-1, 0))) UnwrapSelected(true);
     ImGui::SetNextItemWidth(-90.0f);
-    ImGui::SliderFloat("Angle limit", &smartAngle, 1.0f, 89.0f, "%.0f deg");
+    lx::SliderFloat("Angle limit", &smartAngle, 1.0f, 89.0f, "%.0f deg");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Smart UV Project keeps neighbouring faces together while they bend less than this");
 
     ImGui::Spacing();
     ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "Edit UVs");
-    ImGui::Checkbox("Edit UVs on the canvas", &uvEditMode);
+    lx::Checkbox("Edit UVs on the canvas", &uvEditMode);
     if (uvEditMode) {
         if (ImGui::RadioButton("Islands", uvSelectIslands)) uvSelectIslands = true;
         ImGui::SameLine();
@@ -3012,7 +3013,7 @@ void App::UVPanel() {
         const bool any = UVSelectionCenter(o->mesh, uvSel, c);
         ImGui::BeginDisabled(!any);
         ImGui::SetNextItemWidth(-90.0f);
-        if (ImGui::DragFloat("Rotate", &uvRotateDeg, 0.5f, -360.0f, 360.0f, "%.1f deg")) {
+        if (lx::DragFloat("Rotate", &uvRotateDeg, 0.5f, -360.0f, 360.0f, "%.1f deg")) {
             if (uvGestureBase.empty()) BeginUVGesture();
             Float2 pivot; UVSelectionCenter(o->mesh, uvSel, pivot);
             TransformUVSelection(o->mesh, uvGestureBase, uvSel, {0, 0}, uvRotateDeg * 3.14159265f / 180.0f, {1, 1}, pivot);
@@ -3020,7 +3021,7 @@ void App::UVPanel() {
         }
         if (ImGui::IsItemDeactivated()) { EndUVGesture("Rotate UVs"); uvRotateDeg = 0.0f; }
         ImGui::SetNextItemWidth(-90.0f);
-        if (ImGui::DragFloat("Scale", &uvScale, 0.005f, 0.01f, 20.0f, "%.3f x")) {
+        if (lx::DragFloat("Scale", &uvScale, 0.005f, 0.01f, 20.0f, "%.3f x")) {
             if (uvGestureBase.empty()) BeginUVGesture();
             Float2 pivot; UVSelectionCenter(o->mesh, uvSel, pivot);
             TransformUVSelection(o->mesh, uvGestureBase, uvSel, {0, 0}, 0.0f, {uvScale, uvScale}, pivot);
@@ -3492,7 +3493,7 @@ void App::ModifierPanel() {
         ImGui::PushID(i);
         bool open = CollapseHeader(ModifierName(m.type), ImGuiTreeNodeFlags_DefaultOpen);
         ImGui::SameLine(ImGui::GetWindowWidth() - 110);
-        if (ImGui::Checkbox("##on", &m.enabled)) o->stackDirty = true;
+        if (lx::Checkbox("##on", &m.enabled)) o->stackDirty = true;
         ImGui::SameLine();
         if (ImGui::SmallButton("^")) moveUp = i;
         ImGui::SameLine();
@@ -3505,10 +3506,10 @@ void App::ModifierPanel() {
             bool ch = false;
             switch (m.type) {
                 case ModifierType::Array:
-                    ch |= ImGui::SliderInt("Count", &m.arrayCount, 1, 64);
+                    ch |= lx::SliderInt("Count", &m.arrayCount, 1, 64);
                     {
                         Float3 uo = ToUser({m.arrayOffset[0], m.arrayOffset[1], m.arrayOffset[2]});
-                        if (ImGui::SliderFloat3("Relative Offset", &uo.x, -3.0f, 3.0f, "%.2f")) {
+                        if (lx::SliderFloat3("Relative Offset", &uo.x, -3.0f, 3.0f, "%.2f")) {
                             Float3 io = FromUser(uo);
                             m.arrayOffset[0] = io.x; m.arrayOffset[1] = io.y; m.arrayOffset[2] = io.z;
                             ch = true;
@@ -3517,26 +3518,26 @@ void App::ModifierPanel() {
                     break;
                 case ModifierType::Mirror:
                     // user Y mirrors front/back (internal Z), user Z mirrors up/down (internal Y)
-                    ch |= ImGui::Checkbox("X", &m.mirrorX); ImGui::SameLine();
-                    ch |= ImGui::Checkbox("Y", &m.mirrorZ); ImGui::SameLine();
-                    ch |= ImGui::Checkbox("Z", &m.mirrorY);
-                    ch |= ImGui::Checkbox("Merge at centre", &m.mirrorMerge);
-                    ch |= ImGui::SliderFloat("Threshold", &m.mirrorThreshold, 0.0f, 0.1f, "%.4f");
+                    ch |= lx::Checkbox("X", &m.mirrorX); ImGui::SameLine();
+                    ch |= lx::Checkbox("Y", &m.mirrorZ); ImGui::SameLine();
+                    ch |= lx::Checkbox("Z", &m.mirrorY);
+                    ch |= lx::Checkbox("Merge at centre", &m.mirrorMerge);
+                    ch |= lx::SliderFloat("Threshold", &m.mirrorThreshold, 0.0f, 0.1f, "%.4f");
                     break;
                 case ModifierType::Solidify:
-                    ch |= ImGui::SliderFloat("Thickness", &m.solidifyThickness, 0.001f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
-                    ch |= ImGui::Checkbox("Rim", &m.solidifyRim);
+                    ch |= lx::SliderFloat("Thickness", &m.solidifyThickness, 0.001f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
+                    ch |= lx::Checkbox("Rim", &m.solidifyRim);
                     break;
                 case ModifierType::Subdivide:
-                    ch |= ImGui::SliderInt("Levels", &m.subdivLevels, 1, 4);
-                    ch |= ImGui::Checkbox("Smooth (Catmull-Clark)", &m.subdivSmooth);
+                    ch |= lx::SliderInt("Levels", &m.subdivLevels, 1, 4);
+                    ch |= lx::Checkbox("Smooth (Catmull-Clark)", &m.subdivSmooth);
                     break;
                 case ModifierType::Smooth:
-                    ch |= ImGui::SliderFloat("Factor", &m.smoothFactor, 0.0f, 1.0f, "%.2f");
-                    ch |= ImGui::SliderInt("Iterations", &m.smoothIterations, 1, 30);
+                    ch |= lx::SliderFloat("Factor", &m.smoothFactor, 0.0f, 1.0f, "%.2f");
+                    ch |= lx::SliderInt("Iterations", &m.smoothIterations, 1, 30);
                     break;
                 case ModifierType::Weld:
-                    ch |= ImGui::SliderFloat("Distance", &m.weldDistance, 0.0001f, 1.0f, "%.4f m", ImGuiSliderFlags_Logarithmic);
+                    ch |= lx::SliderFloat("Distance", &m.weldDistance, 0.0001f, 1.0f, "%.4f m", ImGuiSliderFlags_Logarithmic);
                     break;
                 case ModifierType::Shrinkwrap: {
                     std::string preview = "(none)";
@@ -3551,13 +3552,13 @@ void App::ModifierPanel() {
                         }
                         ImGui::EndCombo();
                     }
-                    ch |= ImGui::SliderFloat("Offset", &m.shrinkOffset, -0.5f, 0.5f, "%.3f m");
+                    ch |= lx::SliderFloat("Offset", &m.shrinkOffset, -0.5f, 0.5f, "%.3f m");
                     break;
                 }
                 case ModifierType::Screw:
-                    ch |= ImGui::SliderInt("Steps", &m.screwSteps, 2, 256);
-                    ch |= ImGui::SliderFloat("Angle", &m.screwAngle, -720.0f, 720.0f, "%.0f deg");
-                    ch |= ImGui::SliderFloat("Screw Offset", &m.screwOffset, -5.0f, 5.0f, "%.2f m");
+                    ch |= lx::SliderInt("Steps", &m.screwSteps, 2, 256);
+                    ch |= lx::SliderFloat("Angle", &m.screwAngle, -720.0f, 720.0f, "%.0f deg");
+                    ch |= lx::SliderFloat("Screw Offset", &m.screwOffset, -5.0f, 5.0f, "%.2f m");
                     {
                         static const char* ax[] = {"X", "Y", "Z"};
                         int ua = UserAxis(m.screwAxis);
@@ -3565,18 +3566,18 @@ void App::ModifierPanel() {
                     }
                     break;
                 case ModifierType::Remesh:
-                    ch |= ImGui::SliderFloat("Voxel Size", &m.remeshVoxel, 0.01f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
-                    ch |= ImGui::SliderInt("Relax", &m.remeshSmooth, 0, 8);
+                    ch |= lx::SliderFloat("Voxel Size", &m.remeshVoxel, 0.01f, 1.0f, "%.3f m", ImGuiSliderFlags_Logarithmic);
+                    ch |= lx::SliderInt("Relax", &m.remeshSmooth, 0, 8);
                     ImGui::TextDisabled("Rebuilds topology from scratch - UVs do not survive.");
                     break;
                 case ModifierType::Displace:
-                    ch |= ImGui::SliderFloat("Strength", &m.displaceStrength, -1.0f, 1.0f, "%.3f");
-                    ch |= ImGui::SliderFloat("Mid Level", &m.displaceMidLevel, 0.0f, 1.0f, "%.2f");
-                    ch |= ImGui::Checkbox("Procedural noise", &m.displaceUseNoise);
-                    ch |= ImGui::SliderFloat("Noise Scale", &m.displaceNoiseScale, 0.1f, 20.0f, "%.2f");
+                    ch |= lx::SliderFloat("Strength", &m.displaceStrength, -1.0f, 1.0f, "%.3f");
+                    ch |= lx::SliderFloat("Mid Level", &m.displaceMidLevel, 0.0f, 1.0f, "%.2f");
+                    ch |= lx::Checkbox("Procedural noise", &m.displaceUseNoise);
+                    ch |= lx::SliderFloat("Noise Scale", &m.displaceNoiseScale, 0.1f, 20.0f, "%.2f");
                     break;
                 case ModifierType::Decimate:
-                    ch |= ImGui::SliderFloat("Ratio", &m.decimateRatio, 0.02f, 1.0f, "%.2f");
+                    ch |= lx::SliderFloat("Ratio", &m.decimateRatio, 0.02f, 1.0f, "%.2f");
                     break;
                 case ModifierType::CurveDeform: {
                     std::string preview = "(none)";
@@ -3595,7 +3596,7 @@ void App::ModifierPanel() {
                     static const char* ax[] = {"X", "Y", "Z"};
                     int ua = UserAxis(m.curveAxis);
                     if (ImGui::Combo("Deform Axis", &ua, ax, 3)) { m.curveAxis = InternalAxis(ua); ch = true; }
-                    ch |= ImGui::SliderFloat("Stretch", &m.curveStretch, 0.1f, 3.0f, "%.2f");
+                    ch |= lx::SliderFloat("Stretch", &m.curveStretch, 0.1f, 3.0f, "%.2f");
                     break;
                 }
                 default: break;
@@ -3742,38 +3743,38 @@ void App::RayTracingPanel() {
         rt.width = presetSizes[resPreset][0]; rt.height = presetSizes[resPreset][1];
     }
     if (resPreset == 4) { ImGui::InputInt("Width", &rt.width, 0); ImGui::InputInt("Height", &rt.height, 0); }
-    ImGui::Checkbox("Transparent film", &rt.transparentFilm);
+    lx::Checkbox("Transparent film", &rt.transparentFilm);
 
     SectionHeader("Sampling");
-    ImGui::SliderInt("Samples", &rt.samples, 1, 2048, "%d", ImGuiSliderFlags_Logarithmic);
-    ImGui::SliderInt("Seed", &rt.seed, 0, 1024);
+    lx::SliderInt("Samples", &rt.samples, 1, 2048, "%d", ImGuiSliderFlags_Logarithmic);
+    lx::SliderInt("Seed", &rt.seed, 0, 1024);
 
     SectionHeader("Light paths");
-    ImGui::SliderInt("Max Bounces", &rt.maxBounces, 0, 32);
-    ImGui::SliderInt("Diffuse", &rt.diffuseBounces, 0, 32);
-    ImGui::SliderInt("Glossy", &rt.glossyBounces, 0, 32);
-    ImGui::SliderInt("Transmission", &rt.transmissionBounces, 0, 32);
-    ImGui::Checkbox("Clamp indirect", &rt.clampEnabled);
+    lx::SliderInt("Max Bounces", &rt.maxBounces, 0, 32);
+    lx::SliderInt("Diffuse", &rt.diffuseBounces, 0, 32);
+    lx::SliderInt("Glossy", &rt.glossyBounces, 0, 32);
+    lx::SliderInt("Transmission", &rt.transmissionBounces, 0, 32);
+    lx::Checkbox("Clamp indirect", &rt.clampEnabled);
     ImGui::BeginDisabled(!rt.clampEnabled);
-    ImGui::SliderFloat("Clamp", &rt.clampIndirect, 0.5f, 32.0f, "%.1f");
+    lx::SliderFloat("Clamp", &rt.clampIndirect, 0.5f, 32.0f, "%.1f");
     ImGui::EndDisabled();
 
     SectionHeader("Denoise");
-    ImGui::Checkbox("Denoise result", &rt.denoise);
+    lx::Checkbox("Denoise result", &rt.denoise);
     ImGui::BeginDisabled(!rt.denoise);
     ImGui::PushItemWidth(-130.0f);
-    ImGui::SliderFloat("Strength##dn", &rt.denoiseStrength, 0.1f, 3.0f, "%.2f");
+    lx::SliderFloat("Strength##dn", &rt.denoiseStrength, 0.1f, 3.0f, "%.2f");
     ImGui::PopItemWidth();
     ImGui::EndDisabled();
-    ImGui::Checkbox("Emissive surfaces light the scene", &rt.emissiveLights);
+    lx::Checkbox("Emissive surfaces light the scene", &rt.emissiveLights);
 
     SectionHeader("Shadows");
-    ImGui::Checkbox("Trace shadows", &rt.shadows);
-    ImGui::SliderFloat("Sun Angle", &rt.sunAngleDeg, 0.1f, 20.0f, "%.2f deg");
+    lx::Checkbox("Trace shadows", &rt.shadows);
+    lx::SliderFloat("Sun Angle", &rt.sunAngleDeg, 0.1f, 20.0f, "%.2f deg");
     ImGui::TextDisabled("Wider sun = softer shadow edges.");
 
     SectionHeader("Performance");
-    ImGui::SliderInt("Threads (0 = all)", &rt.threads, 0, 64);
+    lx::SliderInt("Threads (0 = all)", &rt.threads, 0, 64);
     ImGui::PopItemWidth();
 
     ImGui::Spacing();
@@ -3935,7 +3936,7 @@ void App::MultiresPanel() {
 
     static int levels = 2;
     ImGui::PushItemWidth(-120.0f);
-    ImGui::SliderInt("Levels", &levels, 1, 5);
+    lx::SliderInt("Levels", &levels, 1, 5);
     ImGui::PopItemWidth();
     if (ImGui::Button("Subdivide / Rebuild", ImVec2(-1, 0))) {
         o->multires.Rebuild(o->mesh, levels);
